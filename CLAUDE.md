@@ -54,7 +54,7 @@ The one copy of the tree.
 ├── .claude/                      # settings.json, hooks/update-changelog.py
 └── docs/
     ├── README.md
-    ├── architecture/             # index.md, overview.md, design-plan.md, topology.md, topology-facts.md
+    ├── architecture/             # index.md, overview.md, design-plan.md, built-system.md, topology.md, topology-facts.md
     ├── decisions/                # README.md (index + open questions), d1..d19 (d15, d17, d18 withdrawn)
     ├── operations/               # testbed.md, credentials.local.md (git-ignored)
     ├── topology/                 # static viewer: index.html, topology.css, topology.js, topology-data.js (built vs target)
