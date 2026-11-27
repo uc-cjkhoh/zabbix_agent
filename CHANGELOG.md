@@ -7,6 +7,7 @@ One table per date, times in UTC+8. Commits that only touch this file are not li
 
 | Time (UTC+8) | Change | Commits |
 |---|---|---|
+| 16:42 | docs: add the built-system diagram to docs/architecture | `6871ca4` |
 | 16:41 | docs: record the removal of the two old test images | `e8179f6` |
 | 16:19 | docs: record the required-items fixes, the calls made and the three open items | `c52f485` |
 | 15:35 | docs: record the regenerated lock and drop its backlog item | `8f23cab` |
