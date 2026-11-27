@@ -6,6 +6,9 @@
  *               postgres, zabbix_server and zabbix_web run and are healthy; grafana is stopped (kept, paused), see
  *               `observed`. D19 (2026-11-27) removed edge, mcp and the replay rig from compose and the design, and the
  *               containers zbxai_edge, zbxai_mcp and zbxai_replay were removed from the testbed the same day.
+ *               Also 2026-11-27, repo only: the agent service (compose profile agent), the migrate one-shot (profile
+ *               setup), the database zbxai_agent with its two roles and the Grafana datasource file are built and
+ *               tested in isolation; none of them is on the testbed, so none carries an `observed` date.
  * Right panel = the target, from topology.md sections 3 to 5 (container table is the authority).
  *
  * Status words follow the KB (coding-standards rule 14):
@@ -55,7 +58,7 @@ window.TOPOLOGY = {
       observed: "reached from the workstation 2026-11-24; stopped since 2026-11-24, not removed (checked 2026-11-26)",
       detail: { Listens: "3000", Published: "0.0.0.0:13000 (D16)", Volumes: "zbxai_grafana, zbxai_secrets/grafana (read-only)", "RAM": "0.17 GB observed" },
       note: "Own read-only Zabbix token and a SELECT-only PostgreSQL role; no alert rules (rule 16).",
-      leftNote: "Compose mounts no provisioning, so the Zabbix and PostgreSQL datasources are not built; whether any were added by hand is unverified." },
+      leftNote: "Since 2026-11-27 compose mounts a PostgreSQL datasource file (zbxai-analyses, read-only role, password set by an entrypoint wrapper) and has Grafana's entrypoint wrapper; repo only, nothing of it ran with Grafana (stopped), so the wrapper, the expansion and the login are unverified. The Zabbix datasource is not built." },
     { id: "zabbix_web", name: "zbxai_zabbix_web", zone: "front", kind: "svc", status: "built",
       sub: "Zabbix frontend and API · host loopback :18080",
       nets: { target: ["front", "app"], built: ["front", "app"] },
@@ -66,10 +69,12 @@ window.TOPOLOGY = {
 
     // App
     { id: "postgres", name: "zbxai_postgres", zone: "app", kind: "svc", status: "built",
-      sub: "PostgreSQL :5432 · Zabbix data and analyses",
+      sub: "PostgreSQL :5432 · databases zabbix and zbxai_agent",
       nets: { target: ["app"], built: ["app"] },
       observed: "stopped 2026-11-24, started again 2026-11-26 and healthy",
-      detail: { Listens: "5432", Published: "none", Volumes: "zbxai_pgdata, zbxai_secrets/pg (read-only)", "RAM": "0.16 GB observed idle" } },
+      detail: { Listens: "5432", Published: "none", Volumes: "zbxai_pgdata, zbxai_secrets/pg (read-only)", "RAM": "0.16 GB observed idle" },
+      note: "Databases: zabbix (superuser zabbix) and zbxai_agent (owner role zbxai_agent_rw; SELECT-only role zbxai_grafana_ro). CONNECT on the Zabbix database is revoked from PUBLIC.",
+      leftNote: "Only the database zabbix exists on the testbed. zbxai_agent and the two roles are built in the repo (python -m zbxai.migrate, 2026-11-27) and were tested in isolation, including real password logins; none is created on the testbed yet." },
     { id: "zabbix_server", name: "zbxai_zabbix_server", zone: "app", kind: "svc", status: "built",
       sub: "Zabbix server · trapper :10051",
       nets: { target: ["app", "model"], built: ["app"] },
@@ -77,11 +82,12 @@ window.TOPOLOGY = {
       detail: { Listens: "10051 (trapper)", Published: "none (D13)", Volumes: "none", "RAM": "1.0 GB estimate" },
       note: "On model too, to health-check llama.",
       leftNote: "Compose attaches it to app only. The target adds model, so the health check of llama cannot run yet." },
-    { id: "agent", name: "zbxai_agent", zone: "app", kind: "svc", status: "planned",
-      sub: "Receiver and worker modules · :8000",
-      nets: { target: ["app", "model"], built: [] },
-      detail: { Listens: "8000 (receiver)", Published: "none", Volumes: "none", "RAM": "0.5 GB estimate (0.2 receiver, 0.3 worker)" },
-      note: "One service (D19). The receiver takes problem events from the Zabbix webhook media type (POST /v1/events); the worker calls the bounded Zabbix client in-process and llama once per analysis. Code written and unit-tested (src/zbxai/receiver.py, worker.py, pipeline.py), no container, no webhook." },
+    { id: "agent", name: "zbxai_agent", zone: "app", kind: "svc", status: "built",
+      sub: "Receiver and worker modules · :8000 · repo only, not deployed",
+      nets: { target: ["app", "model"], built: ["app", "model"] },
+      detail: { Listens: "8000 (receiver)", Published: "none", Volumes: "zbxai_secrets/agent (read-only: pg_dsn, receiver_token, zbx_token)", "RAM": "0.5 GB estimate (0.2 receiver, 0.3 worker)" },
+      note: "One service (D19): python -m zbxai.agent runs the receiver (uvicorn, main thread) and the worker lane (one thread). The receiver takes problem events from the Zabbix webhook media type (POST /v1/events: 202, 200 duplicate or ignored RESOLVED, 503, 401, 413, 422); the worker calls the bounded Zabbix client in-process and llama once per analysis. A dead worker thread stops the server and exits non-zero; SIGTERM exits 0 (a stop mid-analysis leaves the event running).",
+      leftNote: "Defined in compose.yaml (profile agent: a plain up -d does not start it; read-only root, healthcheck GET /healthz, stop_grace_period 60 s) and tested in isolation on 2026-11-27 (tests/e2e/test_agent_process.py: event to stored analysis, SIGTERM exit 0, taken port exit 1). Not deployed on the testbed, so nothing is observed. It needs /s/agent/zbx_token from provisioning (a write to the real Zabbix, rule 6), and no webhook media type exists." },
     { id: "disk_reporter", name: "zbxai_disk_reporter", zone: "app", kind: "svc", status: "planned",
       sub: "Reports host disk to Zabbix",
       nets: { target: ["app"], built: [] },
@@ -92,11 +98,11 @@ window.TOPOLOGY = {
       detail: { Listens: "none", Published: "none", Volumes: "none", "RAM": "0.4 GB estimate" },
       note: "Removed after each run." },
     { id: "oneshots", name: "One-shots", zone: "app", kind: "svc", status: "partial",
-      sub: "secrets_init · migrate · provision",
-      nets: { target: ["app"], built: [] },
+      sub: "secrets_init · migrate (repo only) · provision",
+      nets: { target: ["app"], built: ["app"] },
       detail: { Listens: "none", Published: "none", Volumes: "writes or reads zbxai_secrets", "RAM": "transient" },
       note: "Removed after they finish.",
-      leftNote: "Only scripts/secrets-init.sh exists (runs on no network, writes the secrets volume). migrate and provision are not built." },
+      leftNote: "scripts/secrets-init.sh exists (runs on no network, writes the secrets volume; extended on 2026-11-27 for the migrate, agent and grafana db_password files, run twice on a throwaway volume on 2026-11-27 with the owners, modes and re-run behaviour as designed; not yet run on the real volume). zbxai_migrate (python -m zbxai.migrate, compose profile setup, user 70:70, app network) is built in the repo and was tested in isolation on 2026-11-27, including a run in the real runtime image on a read-only root; it has not run on the testbed. provision is not built." },
 
     // Model
     { id: "llama", name: "zbxai_llama", zone: "model", kind: "svc", status: "built",
@@ -140,7 +146,7 @@ window.TOPOLOGY = {
     { id: "f6", from: ["zabbix_web"], to: ["postgres", "zabbix_server"], proto: "5432, 10051", net: "app", purpose: "Frontend", status: "built" },
     { id: "f7", from: ["grafana"], to: ["zabbix_web"], proto: "JSON-RPC, read-only token", net: "app", purpose: "Problems view, trends", status: "planned" },
     { id: "f8", from: ["grafana"], to: ["postgres"], proto: "PostgreSQL as zbxai_grafana_ro", net: "app", purpose: "AI-analyses table (SELECT-only)", status: "planned" },
-    { id: "f9", from: ["zabbix_server"], to: ["agent"], proto: "HTTP POST /v1/events, 8000", net: "app", purpose: "Problem events to the agent (webhook)", status: "planned" },
+    { id: "f9", from: ["zabbix_server"], to: ["agent"], proto: "HTTP POST /v1/events, 8000", net: "app", purpose: "Problem events to the agent (webhook; a valid RESOLVED event answers 200 ignored and is never stored)", status: "planned" },
     { id: "f10", from: ["agent"], to: ["postgres"], proto: "PostgreSQL as zbxai_agent_rw", net: "app", purpose: "Queue and analyses", status: "planned" },
     { id: "f11", from: ["agent"], to: ["zabbix_web"], proto: "JSON-RPC, read-only token", net: "app", purpose: "Bounded context reads", status: "planned" },
     { id: "f12", from: ["agent"], to: ["llama"], proto: "HTTP /v1/chat/completions, 8080", net: "model", purpose: "One analysis call at a time", status: "planned" },

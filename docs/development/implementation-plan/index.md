@@ -80,12 +80,12 @@ Default location, the agent's call (Q1, change it if you prefer): `/unified/user
 separate from this docs-only KB. Created; `git init` and the first commit were done on 2026-11-26 at the owner's request (Q7): one local commit on `main`, no remote. Later commits still ask first. This KB is already a separate git repo.
 ```
 /unified/user/cj/ai_agent/zabbix_agent/codebase/
-├── Dockerfile (targets: runtime, test)  pyproject.toml  requirements.lock  .dockerignore  .gitignore
+├── Dockerfile (targets: runtime, test)  pyproject.toml  requirements.lock  requirements-dev.lock  .dockerignore  .gitignore
 ├── .env (git-ignored, real values, repo root, never shipped or scanned)
 ├── deploy/        compose.yaml  compose.test.yaml  .env.example  versions.env
 │                  postgres/ (Dockerfile, init, migrations)  grafana/ (Dockerfile, provisioning, dashboards)  zabbix/ (media)
-├── src/zbxai/     config  models  store  zabbix_client  llm  pipeline  receiver  worker  health
-├── tools/         zbx_provision/  loadgen/  faults/  bench/  scale/  drills/  health/  envcheck.py  secrets_init.py  migrate.py
+├── src/zbxai/     config  models  store  zabbix_client  llm  pipeline  receiver  worker  health  agent  migrate
+├── tools/         zbx_provision/  loadgen/  faults/  bench/  scale/  drills/  health/  envcheck.py  secrets_init.py
 ├── tests/         unit/  integration/  e2e/
 └── scripts/       ship-test.sh  deploy.sh  teardown.sh  fetch-model.sh
 ```
@@ -103,7 +103,7 @@ work are *unverified* and have a backlog entry.
   So provisioning files, dashboards, PostgreSQL init and migrations are baked into images built from the repo; Zabbix media scripts are
   applied through the API.
 - **R3. Pinned.** Compose `image:` is `<repo>:${TAG}@${DIGEST}` from `/unified/user/cj/ai_agent/zabbix_agent/codebase/deploy/versions.env`, and every Dockerfile `FROM` takes its digest from a
-  build `ARG`. Python dependencies come from `/unified/user/cj/ai_agent/zabbix_agent/codebase/requirements.lock` with hashes (`pip install --require-hashes`); change `/unified/user/cj/ai_agent/zabbix_agent/codebase/pyproject.toml`, then
+  build `ARG`. Python dependencies come from `/unified/user/cj/ai_agent/zabbix_agent/codebase/requirements.lock` with hashes (`pip install --require-hashes`; runtime dependencies only, and `requirements-dev.lock` adds pytest and ruff for the test image, both made by `scripts/lock.sh`); change `/unified/user/cj/ai_agent/zabbix_agent/codebase/pyproject.toml`, then
   regenerate the lock in a container. Model files are pinned to a repository revision and a SHA-256 taken from the publisher. A test fails on any
   image reference without a digest.
 - **R4. One Dockerfile, two targets** (`runtime`, `test`, same lock); the test image is tagged with the lock file's hash, so it rebuilds exactly
@@ -115,7 +115,7 @@ work are *unverified* and have a backlog entry.
   anything is created. `/unified/user/cj/ai_agent/zabbix_agent/codebase/deploy/.env.example` lists keys with empty values only.
 - **R7. Ordered, idempotent bring-up, with no manual step.** `/unified/user/cj/ai_agent/zabbix_agent/codebase/scripts/deploy.sh up` runs: `check_env` (in a throwaway container, with the live subnets
   passed in) → networks → `secrets-init` (one-shot; creates random secrets in the volume `${ZBXAI_PREFIX}_secrets` only if absent) → `postgres`
-  (healthy) → `migrate` (one-shot, runs as `zbxai_agent_rw`) → `zabbix-server` and `zabbix-web` (healthy) → `provision` (one-shot, compose profile
+  (healthy) → `migrate` (one-shot, compose profile `setup`: `python -m zbxai.migrate` connects as the admin to create the roles and the database, then applies the migrations as `zbxai_agent_rw`) → `zabbix-server` and `zabbix-web` (healthy) → `provision` (one-shot, compose profile
   `setup`: changes the Zabbix admin password (the account is now the renamed `unified`, D16), applies template, roles and users, writes the two API tokens into the secrets volume) →
   `grafana` (admin password from a secret file, not a manual step) → `llama`, `agent` → reporters. Every service has a
   healthcheck and `depends_on: condition: service_healthy`; every one-shot is safe to run twice. A second `up` changes nothing.

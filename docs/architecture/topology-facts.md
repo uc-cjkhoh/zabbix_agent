@@ -7,7 +7,7 @@ components: []
 # Topology facts
 
 One-screen version of the [topology](topology.md). **Status: partly built; Grafana is paused.** On the testbed exist the networks `front`, `app` and `model`, the volumes and the containers llama (3B model),
-postgres, zabbix_server, zabbix_web and grafana ([topology status](topology.md)); of these llama, postgres, zabbix_server and zabbix_web run (restarted 2026-11-26; seen healthy again 2026-11-27 after the cleanup, `zabbix_web` recreated that day); grafana has been stopped since 2026-11-24, not removed. The edge proxy and the interim MCP server were cut by [D19](../decisions/d19-scope-cut-after-full-review.md) and, with the replay container, removed from the testbed on 2026-11-27 (observed, [Cleanup done](../operations/testbed.md#cleanup-done-d19-2026-11-27)). The agent service, reporters and test networks do not exist. The evidence below is what has
+postgres, zabbix_server, zabbix_web and grafana ([topology status](topology.md)); of these llama, postgres, zabbix_server and zabbix_web run (restarted 2026-11-26; seen healthy again 2026-11-27 after the cleanup, `zabbix_web` recreated that day); grafana has been stopped since 2026-11-24, not removed. The edge proxy and the interim MCP server were cut by [D19](../decisions/d19-scope-cut-after-full-review.md) and, with the replay container, removed from the testbed on 2026-11-27 (observed, [Cleanup done](../operations/testbed.md#cleanup-done-d19-2026-11-27)). The agent service, the migrate one-shot, reporters and test networks do not exist on the testbed (the agent and the migrate step are built in the repo since 2026-11-27 and not deployed, see the [topology](topology.md)). The evidence below is what has
 been observed on the testbed plus the design reasoning, so only the items marked *observed* are *proven to work*
 ([rule 14](../development/coding-standards.md)). Each claim carries a status:
 **observed** (seen on the real host), **designed** (follows from the design, not yet run), **unverified** (has a check in the
@@ -38,8 +38,10 @@ been observed on the testbed plus the design reasoning, so only the items marked
   Running 2026-11-27 (observed after the cleanup): llama-server, PostgreSQL, Zabbix server and Zabbix web (published on
   127.0.0.1:18080 only; the LAN is refused). Grafana is stopped (container, image and volume kept), so :13000 does
   not answer. The edge proxy, the official MCP server and the replay container were removed by D19 on 2026-11-27.
-  Designed, not created: the webhook, the agent service, simulated modules, Zabbix server on model,
-  Grafana's Zabbix and PostgreSQL data sources (plugin not installed), and the read-only token and SELECT-only role.
+  Built in the repo 2026-11-27, not created on the testbed: the agent service, the migrate one-shot, the database zbxai_agent with
+  its roles zbxai_agent_rw and zbxai_grafana_ro, and Grafana's PostgreSQL datasource file.
+  Designed, not created: the webhook, simulated modules, Zabbix server on model, Grafana's Zabbix data source (plugin not
+  installed), and the read-only Zabbix token.
 ```
 
 ## 2. Why it should work: evidence
@@ -53,7 +55,7 @@ been observed on the testbed plus the design reasoning, so only the items marked
 | 6 | Zabbix is a clean install | No package, unit or listener found on the testbed | observed |
 | 7 | The other project is untouched | `ch1` to `ch4` and `clickhouse-testing-env` are left alone; teardown removes only names starting `zbxai` | designed |
 | 8 | Operational data cannot leave the network | `app` and `model` are `internal: true`; only `front` (Grafana, Zabbix web) and the transient `setup` network, removed after the model download, have egress ([D12](../decisions/d12-operational-data-stays-in-network.md)) | `app` and `model` blocking egress observed (a public address and the LAN gateway unreachable; `model` 2026-11-23, `app` 2026-11-24); that `front` and `setup` are the only paths out is designed; the check from the running agent container is open (`internal-network-egress`) |
-| 9 | Grafana cannot become a second alert engine or write | Its own read-only Zabbix token and a SELECT-only PostgreSQL role; no alert rules ([D8](../decisions/d8-grafana-only-notification.md), [D11](../decisions/d11-grafana-monitoring-ui.md)) | designed; `pg-datasource-readonly` open |
+| 9 | Grafana cannot become a second alert engine or write | Its own read-only Zabbix token and a SELECT-only PostgreSQL role; no alert rules ([D8](../decisions/d8-grafana-only-notification.md), [D11](../decisions/d11-grafana-monitoring-ui.md)) | designed; the SELECT-only role itself was *observed* on 2026-11-27 in an isolated throwaway PostgreSQL that requires passwords (real SCRAM logins; writes denied; no `CONNECT` on the Zabbix database), but it does not exist on the testbed and Grafana's use of it is *unverified*; `pg-datasource-readonly` open |
 | 10 | The model cannot change Zabbix | The model has no tools: the code drives the pipeline and the model only reasons. An MCP path would be thin and read-only, built only if tool calls prove reliable ([D7](../decisions/d7-thin-readonly-mcp-server.md), gated by [D19](../decisions/d19-scope-cut-after-full-review.md)) | designed; `readonly-role-test` open |
 | 11 | Problems show even if the model is down | Grafana reads Zabbix directly; the analysis is added beside the problem later ([D6](../decisions/d6-detection-split.md)) | designed |
 | 12 | One model call at a time fits the CPU | `llama-server --parallel 1`, worker queue | designed; benchmark open |

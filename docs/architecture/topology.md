@@ -7,7 +7,7 @@ components: []
 # Topology
 
 Detail behind the [overview](overview.md) and the [design plan](design-plan.md). It owns subnets and ports
-([D3](../decisions/d3-network-isolation.md)). **Status: designed; on the testbed exist the networks `zbxai_front`, `zbxai_model` and `zbxai_app`, the volumes `zbxai_models`, `zbxai_pgdata`, `zbxai_grafana` and `zbxai_secrets`, and the containers `zbxai_llama` (3B model), `zbxai_postgres`, `zbxai_zabbix_server`, `zbxai_zabbix_web` and `zbxai_grafana`, see [testbed](../operations/testbed.md). Checked 2026-11-26: after a pause since 2026-11-24, `zbxai_postgres`, `zbxai_zabbix_server` and `zbxai_zabbix_web` were started again at the owner's request; `zbxai_grafana` is still stopped (not removed, volume kept), so port 13000 does not answer; nothing else is created (no receiver, worker, tools or test networks). Code for the receiver, worker, pipeline, clients and store exists in the code root but is not deployed. [D19](../decisions/d19-scope-cut-after-full-review.md) (2026-11-27) cut the edge proxy, the interim MCP server and the replay rig from this design; they are no longer defined in the repo, and on 2026-11-27 the containers `zbxai_edge`, `zbxai_mcp` and `zbxai_replay` and the volumes `zbxai_edge_conf` and `zbxai_replay_data` were removed from the testbed (observed, see [Cleanup done](../operations/testbed.md#cleanup-done-d19-2026-11-27)). Checked again 2026-11-27 after that cleanup: `zbxai_llama`, `zbxai_postgres`, `zbxai_zabbix_server` and `zbxai_zabbix_web` are running and healthy, `zbxai_zabbix_web` was recreated and publishes `127.0.0.1:18080` only, and `zbxai_grafana` is still exited.** A side-by-side picture of the built and target topology is in the [viewer](../topology/index.html); keep its `topology-data.js` in step with this file. Observed facts come from the
+([D3](../decisions/d3-network-isolation.md)). **Status: designed; on the testbed exist the networks `zbxai_front`, `zbxai_model` and `zbxai_app`, the volumes `zbxai_models`, `zbxai_pgdata`, `zbxai_grafana` and `zbxai_secrets`, and the containers `zbxai_llama` (3B model), `zbxai_postgres`, `zbxai_zabbix_server`, `zbxai_zabbix_web` and `zbxai_grafana`, see [testbed](../operations/testbed.md). Checked 2026-11-26: after a pause since 2026-11-24, `zbxai_postgres`, `zbxai_zabbix_server` and `zbxai_zabbix_web` were started again at the owner's request; `zbxai_grafana` is still stopped (not removed, volume kept), so port 13000 does not answer; nothing else is created (no receiver, worker, tools or test networks). Code for the receiver, worker, pipeline, clients and store exists in the code root but is not deployed. **Built in the repo on 2026-11-27, nothing of it on the testbed yet:** the one-service agent `zbxai_agent` (compose profile `agent`), the one-shot `zbxai_migrate` (profile `setup`), the database `zbxai_agent` with the roles `zbxai_agent_rw` and `zbxai_grafana_ro`, the extended `scripts/secrets-init.sh`, the Grafana datasource file and a runtime-only image; the list of steps that need the owner's go is in [Repo changes not yet on the testbed](../operations/testbed.md#repo-changes-not-yet-on-the-testbed-2026-11-27). [D19](../decisions/d19-scope-cut-after-full-review.md) (2026-11-27) cut the edge proxy, the interim MCP server and the replay rig from this design; they are no longer defined in the repo, and on 2026-11-27 the containers `zbxai_edge`, `zbxai_mcp` and `zbxai_replay` and the volumes `zbxai_edge_conf` and `zbxai_replay_data` were removed from the testbed (observed, see [Cleanup done](../operations/testbed.md#cleanup-done-d19-2026-11-27)). Checked again 2026-11-27 after that cleanup: `zbxai_llama`, `zbxai_postgres`, `zbxai_zabbix_server` and `zbxai_zabbix_web` are running and healthy, `zbxai_zabbix_web` was recreated and publishes `127.0.0.1:18080` only, and `zbxai_grafana` is still exited.** A side-by-side picture of the built and target topology is in the [viewer](../topology/index.html); keep its `topology-data.js` in step with this file. Observed facts come from the
 [testbed survey](../operations/testbed.md); figures marked *estimate* are not measured; items marked *unverified* have a
 check in the [verification backlog](../development/backlog/design-verification.md).
 
@@ -75,18 +75,21 @@ All names start with `zbxai_`. Image tags and digests are fixed in `versions.env
 
 | Container | Networks | Listens (internal) | Published | Volumes | RAM est. |
 |---|---|---|---|---|---|
-| `zbxai_postgres` | app | 5432 | none | `zbxai_pgdata`, `zbxai_secrets/pg` | 0.16 GB observed idle |
+| `zbxai_postgres` | app | 5432 | none | `zbxai_pgdata` (databases: `zabbix`, owned by the superuser `zabbix`, exists; `zbxai_agent`, the analysis store, owner role `zbxai_agent_rw`, read-only role `zbxai_grafana_ro`: created by `zbxai_migrate`, **not on the testbed yet**), `zbxai_secrets/pg` | 0.16 GB observed idle |
 | `zbxai_zabbix_server` | app, model | 10051 (trapper) | none | none | 1.0 GB |
 | `zbxai_zabbix_web` | front, app | 8080 (observed) | 127.0.0.1:18080, host loopback only ([D16](../decisions/d16-zabbix-web-and-grafana-on-lan-with-shared-login.md) amended by [D19](../decisions/d19-scope-cut-after-full-review.md); observed on the testbed 2026-11-27 after the container was recreated: `127.0.0.1:18080->8080`, and the LAN refuses 18080) | none (reads `zbxai_secrets/zabbix`) | 0.05 GB observed |
 | `zbxai_grafana` | front, app | 3000 | 0.0.0.0:13000 (D16; first planned as the LAN address) | `zbxai_grafana`, `zbxai_secrets/grafana` | 0.17 GB observed |
-| `zbxai_agent` (receiver and worker modules, one service, [D19](../decisions/d19-scope-cut-after-full-review.md)) | app, model | 8000 (receiver) | none | none | 0.5 GB estimate (0.2 receiver, 0.3 worker) |
+| `zbxai_agent` (receiver and worker modules, one service, [D19](../decisions/d19-scope-cut-after-full-review.md); **built in the repo 2026-11-27 as `python -m zbxai.agent`, compose profile `agent`, not deployed**: read-only root, tmpfs `/tmp`, `stop_grace_period` 60 s, healthcheck `GET /healthz` only) | app, model | 8000 (receiver; env `RECEIVER_PORT` overrides it, used by tests only) | none | `zbxai_secrets/agent` (read-only: `pg_dsn`, `receiver_token`, `zbx_token`) | 0.5 GB estimate (0.2 receiver, 0.3 worker) |
+| `zbxai_migrate` (one-shot, **built in the repo 2026-11-27, compose profile `setup`, not deployed**) | app | none | none | `zbxai_secrets/pg` and `zbxai_secrets/migrate` (read-only); runs as user 70:70 | transient |
 | `zbxai_llama` | model | 8080 | none | `zbxai_models` (read-only) | 6.0 GB (8B); the 3B observed at 1.8 GB (4k context), 4.9 GB idle and 6.3 GB after a 12.5k prompt (32k context) |
 | `zbxai_disk_reporter` | app | none | none | none | 0.05 GB |
 | `zbxai_loadgen`, `zbxai_fault_*` | app | none | none | none | 0.4 GB |
 | `zbxai_pgtest`, `zbxai_test_run` | test | 5432 (pgtest) | none | none | 0.5 GB, transient; `pgtest` (512 MB limit) lives only during `scripts/test-store.sh` (first run 2026-11-26). Unit-test runs today are `zbxai_test_run_<pid>` on `--network none` (`scripts/ship-test.sh`), a different, simpler path |
 
-Also created, none long-lived: the volume `zbxai_secrets` (written by one-shot `zbxai_secrets_init`, read read-only by each service from its own
-sub-directory) and the one-shots `zbxai_migrate` and `zbxai_provision` (app network, removed after they finish; section 10).
+Also created, none long-lived: the volume `zbxai_secrets` (written by `scripts/secrets-init.sh`, read read-only by each service from its own
+sub-directory: `pg`, `zabbix` and `grafana` exist on the testbed; `migrate` and `agent` are defined in the extended script, which has not been run there) and the
+one-shot `zbxai_provision` (app network, removed after it finishes; section 10; not built). The agent's `zbx_token` is not made by `secrets-init`: it comes from
+provisioning, a write to the real Zabbix that needs the owner's separate go (rule 6), and the `agent` profile fails fast without it.
 
 Total about 10 to 11 GB of 15 GiB, matching the design budget. The agent calls the bounded Zabbix client in-process; the
 model gets no tools and no MCP server runs (D7 is gated, [D19](../decisions/d19-scope-cut-after-full-review.md)).
@@ -97,13 +100,13 @@ model gets no tools and no MCP server runs (D7 is gated, [D19](../decisions/d19-
 | loadgen, fault reporters, disk reporter | zabbix_server | Zabbix trapper, 10051 | app | Simulated and measured values |
 | zabbix_server | postgres | PostgreSQL, 5432 | app | Zabbix history and configuration |
 | zabbix_web | postgres, zabbix_server | 5432, 10051 | app | Frontend |
-| zabbix_server (webhook media type) | agent (receiver) | HTTP POST `/v1/events`, 8000 | app | Problem events to the agent |
+| zabbix_server (webhook media type) | agent (receiver) | HTTP POST `/v1/events`, 8000 | app | Problem events to the agent: 202 accepted or grouped, 200 duplicate, 200 ignored (a valid `RESOLVED` event, never stored), 503 queue full or store down, 401, 413, 422; `severity` and `clock` may be ints or digit strings (the webhook media type itself is not built, so the real payload is *unverified*) |
 | zabbix_server | agent, grafana, llama | HTTP GET `/healthz`, `/api/health`, `/health` | app, model | Self-monitoring |
-| agent | postgres | PostgreSQL as `zbxai_agent_rw` | app | Queue and analyses |
+| agent | postgres | PostgreSQL as `zbxai_agent_rw`, database `zbxai_agent` | app | Queue and analyses |
 | agent (worker) | zabbix_web | Zabbix JSON-RPC `/api_jsonrpc.php`, read-only token | app | Bounded context reads |
 | agent (worker) | llama | HTTP `/v1/chat/completions`, 8080 | model | One analysis call at a time |
 | grafana | zabbix_web | JSON-RPC, its own read-only token | app | Problems view, trends |
-| grafana | postgres | PostgreSQL as `zbxai_grafana_ro` (SELECT-only) | app | AI-analyses table |
+| grafana | postgres | PostgreSQL as `zbxai_grafana_ro` (SELECT-only), database `zbxai_agent`, datasource file `deploy/grafana/provisioning/datasources/zbxai.yaml` (the password is `${ZBXAI_GRAFANA_DB_PASSWORD}`, set by an entrypoint wrapper from `/run/secrets/grafana/db_password`; *unverified* end to end, Grafana is stopped) | app | AI-analyses table |
 | people | grafana | HTTP 13000 | LAN, front | The only notification surface |
 | owner | zabbix_web | HTTP 18080 through an ssh tunnel | ssh, front | Fallback view and administration |
 | workstation | testbed | ssh 22 | LAN | Docker CLI and test streams |
@@ -124,11 +127,15 @@ model are downloaded at setup by the Docker daemon and the one-shot container on
 
 ## 7. Storage, secrets, time
 - **Named volumes only** (SELinux Enforcing, no bind labels, and the daemon may be remote): `zbxai_pgdata`, `zbxai_models`, `zbxai_grafana`, `zbxai_secrets`.
-  Grafana's plugin lives in the image (outside the volume); provisioning, dashboards, PostgreSQL init and migrations are baked into images. Compose sets explicit
+  Grafana's plugin lives in the image (outside the volume); the migrations are baked into the runtime image (`/app/migrations`, since 2026-11-27), and the Grafana datasource file is a read-only bind mount of `deploy/grafana/provisioning/datasources` (not a named volume; its effect under SELinux is *unverified*, Grafana is stopped). Compose sets explicit
   `name:` on every network and volume so no name gets a second prefix.
 - **Secrets** are created by a one-shot container in the named volume `zbxai_secrets` (one sub-directory per consuming service, mounted
   read-only, owner and mode set for that service's non-root user), not bind-mounted files; if the volume `subpath` option or SELinux blocks this, a `0600` env
   file inside the same volume is the fallback (D2). *Unverified* (backlog `compose-remote-and-secrets`). Values never appear in this KB.
+  Sub-directories after the 2026-11-27 build (modes 0500 for the directory and 0400 for files; passwords are hex, generated only if absent, and every other copy is derived from one source file;
+  `scripts/secrets-init.sh` was run twice against a throwaway volume on the testbed on 2026-11-27 and behaved as listed here, with no change on the second run; it has not been run on the real volume): `pg` (`db_password`, owner 70:70, exists), `zabbix` (`db_password`, exists),
+  `grafana` (`admin_user`, `admin_password`, exist; `db_password`, owner 472:0, new), `migrate` (`agent_password` and `grafana_password`, the single sources, owner 70:70, new) and
+  `agent` (`pg_dsn` and `receiver_token`, owner 10001:10001, new; `zbx_token` comes from provisioning).
 - **Disk (estimate, unverified):** images and the two model files take about 10 GB; Zabbix history grows with NVPS (83 at
   the reference, 250 at 3 times). The rehearsal starts at history 3 days and trends 30 days and is resized from the
   measurement in Task 1.4 step 8. The 40 GB free is shared.
@@ -156,8 +163,8 @@ model are downloaded at setup by the Docker daemon and the one-shot container on
 
 ## 10. Order and teardown
 - **Up** (each step idempotent, one command, no manual step; plan contract R7): `check_env` with live subnets (in a container), networks, `secrets-init` (one-shot),
-  `postgres` (roles), `migrate` (one-shot), `zabbix_server`, `zabbix_web`, `provision` (one-shot: the Zabbix admin account, which is no longer `Admin` but the renamed `unified` of [D16](../decisions/d16-zabbix-web-and-grafana-on-lan-with-shared-login.md), template, roles, users, the two tokens),
-  `grafana`, then `llama`, `agent`, then reporters. Services wait on healthchecks. **Down:** reverse order. `teardown.sh` removes only
+  `postgres`, `migrate` (one-shot, compose profile `setup`: the roles, the database `zbxai_agent` and the migrations; built 2026-11-27 as `python -m zbxai.migrate`, in Python and not the plan's shell init script, so it also works on an existing data volume; not yet run on the testbed), `zabbix_server`, `zabbix_web`, `provision` (one-shot: the Zabbix admin account, which is no longer `Admin` but the renamed `unified` of [D16](../decisions/d16-zabbix-web-and-grafana-on-lan-with-shared-login.md), template, roles, users, the two tokens),
+  `grafana`, then `llama`, `agent` (compose profile `agent`; not started by a plain `up -d`), then reporters. Services wait on healthchecks. **Down:** reverse order. `teardown.sh` removes only
   names starting `zbxai`; `--volumes` adds the named volumes and `--models` the model volume. The one-shots are transient containers named `zbxai_secrets_init`, `zbxai_migrate`, `zbxai_provision`.
 - The seeded-fault and load containers are transient and removed after each run.
 

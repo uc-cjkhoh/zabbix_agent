@@ -32,7 +32,7 @@ Also tracked: false problems per day (proposed: at most 5) and p95 time from pro
 set after the benchmark).
 
 **Two tiers of target.** The problem display reads Zabbix directly, so it never waits on the agent or the model; it
-depends on Grafana being reachable (port 3000, verification item `selinux-and-ports`). The analysis targets depend on
+depends on Grafana being reachable (port 3000 inside its container, published on the testbed LAN as 13000 per [D16](../decisions/d16-zabbix-web-and-grafana-on-lan-with-shared-login.md), verification item `selinux-and-ports`). The analysis targets depend on
 the benchmark: if the model misses them, the numbers change (relax, group more, expire analyses), the project does not
 fail. The problem display is the commitment.
 
@@ -79,11 +79,11 @@ Role of each piece; the flow is in the [overview](overview.md).
 | Zabbix server, web, PostgreSQL | Collect, store, detect, raise problems | Official images; Zabbix 8.0 LTS, falling back to 7.0 if the 8.0 tags are not there |
 | Grafana | The monitoring UI and the only notification surface: problems view, trend dashboards, an AI-analyses table | Section 6a; read-only |
 | Zabbix action to the agent | Posts each problem event to the agent's receiver | Custom webhook media type (JavaScript), to the receiver on the Docker network |
-| Receiver and queue | Authenticates, validates, dedupes, queues events | Bounded queue; drops are counted, never silent; one agent service with the worker |
-| Analysis worker | One problem at a time through the pipeline (section 8) | Single lane, because inference is CPU-bound |
+| Receiver and queue | Authenticates, validates, dedupes, queues events | Bounded queue; drops are counted, never silent; one agent service with the worker (`python -m zbxai.agent`: the receiver in the main thread, the worker in one thread). `POST /v1/events` answers 202 accepted or grouped, 200 duplicate, 200 ignored (a valid `RESOLVED` event, never stored: a recovery must not be analysed as a new problem), 503 queue full or store down, 401, 413, 422; `severity` and `clock` may be ints or digit strings. Grouped events are capped at 50 per parent, and an overflow counts as a drop |
+| Analysis worker | One problem at a time through the pipeline (section 8) | Single lane, because inference is CPU-bound. Events left queued or running past the expiry get a "no analysis" note, in bounded batches (100, `SKIP LOCKED`), checked at most every 60 s |
 | MCP server (read-only), gated | The only path from the model to Zabbix, if model lookups are ever enabled | Section 6; not built, none runs ([D19](../decisions/d19-scope-cut-after-full-review.md)) |
 | Model runtime | llama.cpp `llama-server` serving Llama over a local OpenAI-compatible API | Section 9; internal-only Docker network |
-| Analysis store | Analyses, dedupe keys, cooldowns, queue | A separate database in the existing PostgreSQL instance (proposal); the agent has read-write, Grafana a SELECT-only role |
+| Analysis store | Analyses, dedupe keys, cooldowns, queue | A separate database `zbxai_agent` in the existing PostgreSQL instance, built 2026-11-27 by `python -m zbxai.migrate` (not deployed); the agent's role `zbxai_agent_rw` owns it, Grafana's `zbxai_grafana_ro` is SELECT-only and cannot connect to the Zabbix database |
 | Self-monitoring | Zabbix watches the agent's, model's and Grafana's health and queue depth | The monitor must not depend on the thing it monitors |
 
 ## 6. The MCP server: build a thin one, only if tool calls prove reliable (proposal, gated)
@@ -117,7 +117,7 @@ type User with API access and only `*.get` methods allowed: a second guard benea
 - **Config as code (proposal):** dashboards and data sources are provisioned from files, not built by clicking, so they
   rebuild from the repo.
 - **Storage and access:** SQLite on a named volume for v1 (the docs advise an external database for production: enough
-  for the rehearsal, but a real target should use one). Port 3000 must pass firewalld, whose rules we cannot read or
+  for the rehearsal, but a real target should use one). Grafana's published port (13000; 3000 inside its container) must pass firewalld, whose rules we cannot read or
   change; because Grafana is the only notification path, this is a hard dependency, and it is checkable from the
   workstation on the same LAN. Change the default admin password at first start; the admin credential, the Zabbix token
   and the database role's password live in the secret store.
@@ -155,7 +155,7 @@ hypothesis with no cited evidence is dropped before it is stored.
 
 ## 9. Model and runtime
 - **Model (owner-approved):** Llama 3.1 8B Instruct at 4-bit, about 5 GB, with Llama 3.2 3B (about 2 GB) as the fallback
-  if the benchmark is too slow. The model is the same in the rehearsal as in any later deployment.
+  if the benchmark is too slow. The model is the same in the rehearsal as in any later deployment. **State 2026-11-27 (observed on the testbed):** the 3B file is what runs; the 8B has not been fetched or benchmarked, so the 8B stays the gated target (backlog `model-benchmark`, `gguf-sourcing`).
 - **Runtime (owner's choice):** llama.cpp `llama-server`, official CPU image, local OpenAI-compatible API, started with
   one slot (`--parallel 1`) because inference is single-lane. One model per server process, so the 3B fallback is a
   second configuration, not a hot swap.
@@ -213,8 +213,8 @@ a real target can separate it. Disk is the tighter limit: history and trends nee
   calls are reliable (decides if extra lookups are enabled); where the GGUF files come from.
 - An internal-only Docker network really blocks egress under firewalld; setup downloads work from the testbed (only DNS was
   checked); Zabbix webhooks can post to the receiver's private Docker address (the docs show no restriction, not proof).
-- Official images (Zabbix, `llama-server`, Grafana) run under SELinux Enforcing with named volumes; published ports (Zabbix
-  web, Grafana on 3000) reach the LAN through firewalld.
+- Official images (Zabbix, `llama-server`, Grafana) run under SELinux Enforcing with named volumes; published ports (Grafana on
+  13000; Zabbix web is host loopback only since D19) reach the LAN through firewalld.
 - The Grafana Zabbix plugin works with the chosen Zabbix version (no compatibility table; 8.0 appears only in changelog
   fixes). The PostgreSQL data source works with a SELECT-only role and provisioned dashboards.
 
