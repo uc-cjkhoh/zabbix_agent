@@ -3,6 +3,12 @@
 Generated from `git log` on `main` by `.claude/hooks/update-changelog.py` after each commit. Do not edit by hand.
 One table per date, times in UTC+8. Commits that only touch this file are not listed.
 
+## 2026-12-07
+
+| Time (UTC+8) | Change | Commits |
+|---|---|---|
+| 10:14 | docs: record D20 simulated service; add session hooks | `fb9a4cd` |
+
 ## 2026-11-27
 
 | Time (UTC+8) | Change | Commits |
