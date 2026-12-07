@@ -16,4 +16,5 @@ components: []
 - **sim-service-teardown** (low; trivial) - open: the simulated service of [D20](../../decisions/d20-simulated-service-for-zabbix.md) is live on the real Zabbix
   (host `payments-sim`, group `ZBXAI simulated`, 3 open problems since 2026-12-07). Run `scripts/zbx-sim.sh clear --signoff W5` to resolve
   the problems and `scripts/zbx-sim.sh teardown --signoff W1,W2,W3,W4` to remove everything; both are verified on a throwaway Zabbix 8.0.0 and
-  not yet run on the real one. Needs: the owner's word that the agent has been tested against it.
+  not yet run on the real one. The agent has since been tested against it (2026-12-07). Order matters: run `scripts/zbx-wiring.sh teardown` first, otherwise Zabbix refuses to delete the group ([D20](../../decisions/d20-simulated-service-for-zabbix.md) addendum). Needs: the owner's word.
+- **agent-wiring-teardown** (low; trivial) - open: `scripts/zbx-wiring.sh teardown --signoff P1,P2,P3,P4,P5,P6,P7,P8,P9` removes exactly the objects of the agent wiring on the real Zabbix (action, users with their tokens, media type, user group, role, secret macro, and the host group `ZBXAI modules` if it holds no host). Verified on a throwaway Zabbix 8.0.0, not run on the real one. It does not touch the agent container, the database or the secrets. Needs: the owner's word.

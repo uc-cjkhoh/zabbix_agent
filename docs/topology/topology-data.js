@@ -6,9 +6,9 @@
  *               postgres, zabbix_server and zabbix_web run and are healthy; grafana is stopped (kept, paused), see
  *               `observed`. D19 (2026-11-27) removed edge, mcp and the replay rig from compose and the design, and the
  *               containers zbxai_edge, zbxai_mcp and zbxai_replay were removed from the testbed the same day.
- *               Also 2026-11-27, repo only: the agent service (compose profile agent), the migrate one-shot (profile
- *               setup), the database zbxai_agent with its two roles and the Grafana datasource file are built and
- *               tested in isolation; none of them is on the testbed, so none carries an `observed` date.
+ *               Also 2026-12-07, observed: the agent service (compose profile agent) runs healthy, the migrate one-shot ran twice,
+ *               the database zbxai_agent with its two roles exists, and the webhook media type and action exist on the real Zabbix. The
+ *               Grafana datasource file is provisioned but never connected (Grafana is stopped).
  * Right panel = the target, from topology.md sections 3 to 5 (container table is the authority).
  *
  * Status words follow the KB (coding-standards rule 14):
@@ -141,7 +141,9 @@ window.TOPOLOGY = {
     { id: "v_grafana", name: "zbxai_grafana", zone: "vol", kind: "vol", status: "built",
       sub: "Grafana state", detail: { Used_by: "grafana" } },
     { id: "v_secrets", name: "zbxai_secrets", zone: "vol", kind: "vol", status: "built",
-      sub: "One sub-directory per service, read-only", detail: { Used_by: "postgres, zabbix_server, zabbix_web, grafana (each its own sub-directory)" } }
+      sub: "One sub-directory per service, read-only", detail: { Used_by: "postgres, zabbix_server, zabbix_web, grafana, migrate, agent (each its own sub-directory)" } },
+    { id: "v_provision", name: "zbxai_provision", zone: "vol", kind: "vol", status: "built",
+      sub: "Zabbix API token files (0600, owner 10001)", detail: { Used_by: "zbx-wiring one-shot (rw), install-zbx-token one-shot (ro)" } }
   ],
 
   /* status: "built" or "planned" (left panel). `to: []` = host level, no line drawn. */

@@ -40,7 +40,7 @@ LEGEND  [RUN]  running on the testbed (observed 2026-12-07)    [STOP] exists, st
 │  [RUN] zbxai_llama :8080   llama.cpp llama-server, CPU only, no published port
 │        Llama 3.2 3B Q4_K_M · ctx 32768 · 1 slot · no tools
 └─────────────────────────────────────────────────────────────────────────────────────
-Volumes: zbxai_models (the 3B file) · zbxai_pgdata · zbxai_grafana · zbxai_secrets
+Volumes: zbxai_models (the 3B file) · zbxai_pgdata · zbxai_grafana · zbxai_secrets · zbxai_provision
 ```
 
 ## One problem, end to end

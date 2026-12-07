@@ -83,7 +83,7 @@ Role of each piece; the flow is in the [overview](overview.md).
 | Analysis worker | One problem at a time through the pipeline (section 8) | Single lane, because inference is CPU-bound. Events left queued or running past the expiry get a "no analysis" note, in bounded batches (100, `SKIP LOCKED`), checked at most every 60 s |
 | MCP server (read-only), gated | The only path from the model to Zabbix, if model lookups are ever enabled | Section 6; not built, none runs ([D19](../decisions/d19-scope-cut-after-full-review.md)) |
 | Model runtime | llama.cpp `llama-server` serving Llama over a local OpenAI-compatible API | Section 9; internal-only Docker network |
-| Analysis store | Analyses, dedupe keys, cooldowns, queue | A separate database `zbxai_agent` in the existing PostgreSQL instance, built 2026-11-27 by `python -m zbxai.migrate` (not deployed); the agent's role `zbxai_agent_rw` owns it, Grafana's `zbxai_grafana_ro` is SELECT-only and cannot connect to the Zabbix database |
+| Analysis store | Analyses, dedupe keys, cooldowns, queue | A separate database `zbxai_agent` in the existing PostgreSQL instance, built 2026-11-27 by `python -m zbxai.migrate`, created on the testbed on 2026-12-07; the agent's role `zbxai_agent_rw` owns it, Grafana's `zbxai_grafana_ro` is SELECT-only and cannot connect to the Zabbix database |
 | Self-monitoring | Zabbix watches the agent's, model's and Grafana's health and queue depth | The monitor must not depend on the thing it monitors |
 
 ## 6. The MCP server: build a thin one, only if tool calls prove reliable (proposal, gated)

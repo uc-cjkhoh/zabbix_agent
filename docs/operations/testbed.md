@@ -119,11 +119,11 @@ Made at the owner's request with writes W1 to W5 signed off ([D20](../decisions/
 | Item | State |
 |---|---|
 | Objects on the real Zabbix (W1 to W4) | Created 2026-12-07 by `scripts/zbx-sim.sh apply`: host group `ZBXAI simulated`, host `payments-sim` (no agent, no interface), items `sim.log` and `sim.latency_ms` (trapper, allowed `172.30.61.0/24`), three triggers. A second `apply` changed nothing (observed) |
-| Pushed values (W5) | `fire` on 2026-12-07: 5 of 5 values accepted; `status` then showed 3 open problems (severity 2, 3 and 4, names in D20). They stay open until `scripts/zbx-sim.sh clear --signoff W5` is run (not run on the real Zabbix yet) |
+| Pushed values (W5) | `fire` on 2026-12-07: 5 of 5 values accepted; `status` then showed 3 open problems (severity 2, 3 and 4, names in D20). Later the same day the deploy test ran `clear` (all 3 resolved, 0 open) and `fire` again, so the 3 problems are open now and were analysed by the agent |
 | One-shot container | `zbxai_zbx_sim_run_<pid>` from the kept image `zbxai_test:<lock hash>` on `zbxai_app`, `--rm`, 256 MB, read-only root, no published port; each call snapshotted every other container before and after and found no change (observed, 4 calls) |
 | Login used | The shared development login (D16) from `deploy/secrets/web-credential` on the testbed, only by `apply`, `status` and `teardown`, inside the container's tmpfs; not printed |
 | How to see it | Zabbix web through `ssh -L 18080:127.0.0.1:18080 <testbed>`, then `http://127.0.0.1:18080`, Monitoring > Problems; the old problem `Linux: Zabbix agent is not available` (since 2026-11-24) is still open beside them |
-| Remove | `scripts/zbx-sim.sh teardown --signoff W1,W2,W3,W4`: deletes only `payments-sim` and `ZBXAI simulated` (verified on a throwaway Zabbix, not yet on the real one) |
+| Remove | `scripts/zbx-sim.sh teardown --signoff W1,W2,W3,W4`: deletes only `payments-sim` and `ZBXAI simulated` (verified on a throwaway Zabbix, not yet on the real one). **Order:** with the agent wiring present, Zabbix refuses to delete `ZBXAI simulated` because the action names it (observed on a throwaway 8.0.0: the host is removed, the group kept, exit 1 with a message); run `scripts/zbx-wiring.sh teardown` first, or accept that the group stays |
 
 ## Cleanup done (D19), 2026-11-27
 Done at the owner's request on 2026-11-27, about 06:55 to 07:05 UTC testbed time, after a read-only survey and a check that each target was used only by the thing being removed. Everything was removed by exact name; nothing was matched by a pattern across the host.
