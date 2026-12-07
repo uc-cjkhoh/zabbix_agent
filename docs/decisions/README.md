@@ -1,12 +1,12 @@
 ---
 title: Decision log
-description: Lookup of decision records D1..D19 and the open questions that need the owner
+description: Lookup of decision records D1..D20 and the open questions that need the owner
 components: []
 ---
 
 # Decisions
 
-All of D1 to D19 are decided: the owner made D1 to D5, D8 to D19 and read-only v1 directly; D6, D7's thin server and the mechanisms inside D8 and D11 were the agent's proposals, accepted with the approved [design plan](../architecture/design-plan.md). Verification items can still overturn one. D15, D17 and D18 were withdrawn by [D19](d19-scope-cut-after-full-review.md): their records are deleted, git history keeps the text, and their numbers are not reused.
+All of D1 to D20 are decided: the owner made D1 to D5, D8 to D20 and read-only v1 directly; D6, D7's thin server and the mechanisms inside D8 and D11 were the agent's proposals, accepted with the approved [design plan](../architecture/design-plan.md). Verification items can still overturn one. D15, D17 and D18 were withdrawn by [D19](d19-scope-cut-after-full-review.md): their records are deleted, git history keeps the text, and their numbers are not reused.
 
 | ID | Decision | File |
 |---|---|---|
@@ -29,6 +29,7 @@ All of D1 to D19 are decided: the owner made D1 to D5, D8 to D19 and read-only v
 | D17 | Withdrawn by D19: the official `zabbix-mcp-server` interim is removed; D7 stays as a gated future decision | none (deleted) |
 | D18 | Withdrawn by D19: the log replay rig is removed, and its objects on the real Zabbix were torn down on 2026-11-27 | none (deleted) |
 | D19 | Scope cut after the full review: everything rated "not needed" or "not must" is removed or dropped; one agent service, no MCP server running (owner decision) | [d19-scope-cut-after-full-review.md](d19-scope-cut-after-full-review.md) |
+| D20 | A simulated service (`payments-sim`) raises a Warning, an Average and a High problem on the real Zabbix through the sender protocol; test tooling, not the replay rig (owner decision, writes W1 to W5 signed off) | [d20-simulated-service-for-zabbix.md](d20-simulated-service-for-zabbix.md) |
 
 ## Open questions (the owner's to decide; nothing is assumed)
 | # | Question | Blocks |

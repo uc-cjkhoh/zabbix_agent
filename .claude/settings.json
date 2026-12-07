@@ -8,6 +8,21 @@
             "timeout": 10,
             "statusMessage": "Checking for new commits..." }
         ] }
+    ],
+    "Stop": [
+      { "hooks": [
+          { "type": "command",
+            "command": "[ ! -x \"${CLAUDE_PROJECT_DIR}/.claude/hooks/reap-session-tmp.sh\" ] || \"${CLAUDE_PROJECT_DIR}/.claude/hooks/reap-session-tmp.sh\"",
+            "timeout": 10,
+            "statusMessage": "Removing this session's claude-tmp-* files..." }
+        ] }
+    ],
+    "SessionEnd": [
+      { "hooks": [
+          { "type": "command",
+            "command": "[ ! -x \"${CLAUDE_PROJECT_DIR}/.claude/hooks/reap-session-scratchpad.sh\" ] || \"${CLAUDE_PROJECT_DIR}/.claude/hooks/reap-session-scratchpad.sh\"",
+            "timeout": 10 }
+        ] }
     ]
   }
 }

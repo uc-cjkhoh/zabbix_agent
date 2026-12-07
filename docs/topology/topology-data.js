@@ -127,6 +127,12 @@ window.TOPOLOGY = {
       detail: { Listens: "5432 (pgtest)", Published: "none", Volumes: "none", "RAM": "0.5 GB estimate, transient" },
       leftNote: "Created and removed by scripts/test-store.sh for each integration run (first run 2026-11-26); none exists between runs. Unit-test runs are zbxai_test_run_<pid> on --network none, from scripts/ship-test.sh." },
 
+    { id: "sim", name: "zbxai_zbx_sim_run_<pid>", zone: "transient", kind: "svc", status: "built",
+      sub: "Simulated service one-shot (D20, transient)",
+      nets: { target: ["app"], built: ["app"] },
+      detail: { Listens: "none", Published: "none", Volumes: "none (tmpfs)", "RAM": "0.25 GB limit, transient" },
+      leftNote: "scripts/zbx-sim.sh starts it from the kept test image on zbxai_app for a few seconds per call and removes it. It sends values to zbxai_zabbix_server:10051 and, for apply, status and teardown, calls zbxai_zabbix_web:8080. Not present between calls." },
+
     // Volumes
     { id: "v_models", name: "zbxai_models", zone: "vol", kind: "vol", status: "built",
       sub: "Model files, read-only in llama", detail: { Used_by: "llama (ro), fetch_model (rw)" } },

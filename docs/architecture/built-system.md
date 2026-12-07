@@ -6,7 +6,7 @@ components: []
 
 # Built system
 
-**State as of 2026-11-27**, from the last testbed check (after the old test images were removed) and the repository at that time. "Built" has two meanings here, so every component carries a tag: what *runs on the testbed* was observed on the host, and what is *in the repo* was only tested in isolation (306 unit tests and 62 isolated integration, e2e and live-Zabbix tests pass). Nothing tagged `[REPO]` has run on the testbed. The full network, port and budget tables are in the [topology](topology.md), the evidence behind each claim is in [topology-facts](topology-facts.md), and the interactive picture is the [viewer](../topology/index.html). When a component is deployed or removed, change its tag here in the same change ([rule 15](../development/coding-standards.md)).
+**State as of 2026-11-27**, from the last testbed check (after the old test images were removed) and the repository at that time. "Built" has two meanings here, so every component carries a tag: what *runs on the testbed* was observed on the host, and what is *in the repo* was only tested in isolation (338 unit tests and 63 isolated integration, e2e and live-Zabbix tests pass as of 2026-12-07, which adds the D20 simulator's 32 unit tests and its live test). Nothing tagged `[REPO]` has run on the testbed. The full network, port and budget tables are in the [topology](topology.md), the evidence behind each claim is in [topology-facts](topology-facts.md), and the interactive picture is the [viewer](../topology/index.html). When a component is deployed or removed, change its tag here in the same change ([rule 15](../development/coding-standards.md)).
 
 ## Containers and networks
 

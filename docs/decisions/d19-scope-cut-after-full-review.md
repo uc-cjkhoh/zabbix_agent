@@ -19,6 +19,7 @@ components: []
 - Dead code: the `model_lookups` branch and the `enable_model_lookups` setting, `Context.similar`, the trend branch of `series()` (it takes no `kind` now), the no-host branch of `problems()`, and the unused `value_min` and `value_max` fields.
 
 **Amended:**
+- Later, [D20](d20-simulated-service-for-zabbix.md) (2026-12-07) adds one piece of test tooling at the owner's request (a simulated service that raises problems on Zabbix). It is not one of the withdrawn components and adds nothing to the product.
 - [D16](d16-zabbix-web-and-grafana-on-lan-with-shared-login.md): Zabbix web is published on host loopback only (`127.0.0.1`, reach it through an ssh tunnel); Grafana stays on the LAN with the shared development login; the llama web UI login is gone with the proxy.
 - [D7](d7-thin-readonly-mcp-server.md): stays as a decision, now gated: model tool calls are unproven and off, nothing runs an MCP server, and Task 2.4 is built only if the 9 of 10 benchmark in the implementation plan passes.
 - The agent runs as one service. The receiver and the worker stay separate modules in `src/zbxai/`; compose gets one `agent` service when Phase 2b builds it. The container name `zbxai_agent` and the receiver URL `http://zbxai_agent:8000/v1/events` in the topology are a proposal for Phase 2b, not a decision (the port is the receiver's own `PORT = 8000` in `receiver.py`; the test fixtures still use `zbxai_receiver` as sample data).

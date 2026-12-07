@@ -84,6 +84,7 @@ All names start with `zbxai_`. Image tags and digests are fixed in `versions.env
 | `zbxai_llama` | model | 8080 | none | `zbxai_models` (read-only) | 6.0 GB (8B); the 3B observed at 1.8 GB (4k context), 4.9 GB idle and 6.3 GB after a 12.5k prompt (32k context) |
 | `zbxai_disk_reporter` | app | none | none | none | 0.05 GB |
 | `zbxai_loadgen`, `zbxai_fault_*` | app | none | none | none | 0.4 GB |
+| `zbxai_zbx_sim_run_<pid>` (one-shot, [D20](../decisions/d20-simulated-service-for-zabbix.md), test tooling; 2026-12-07) | app | none | none | none (code and the login travel on stdin into a tmpfs) | 0.25 GB limit, transient: lives a few seconds to about 15 s per `scripts/zbx-sim.sh` call; sends values to `zbxai_zabbix_server:10051` and, for apply, status and teardown, calls `zbxai_zabbix_web:8080` |
 | `zbxai_pgtest`, `zbxai_test_run` | test | 5432 (pgtest) | none | none | 0.5 GB, transient; `pgtest` (512 MB limit) lives only during `scripts/test-store.sh` (first run 2026-11-26). Unit-test runs today are `zbxai_test_run_<pid>` on `--network none` (`scripts/ship-test.sh`), a different, simpler path |
 
 Also created, none long-lived: the volume `zbxai_secrets` (written by `scripts/secrets-init.sh`, read read-only by each service from its own
