@@ -6,12 +6,12 @@ components: []
 
 # Built system
 
-**State as of 2026-11-27**, from the last testbed check (after the old test images were removed) and the repository at that time. "Built" has two meanings here, so every component carries a tag: what *runs on the testbed* was observed on the host, and what is *in the repo* was only tested in isolation (338 unit tests and 63 isolated integration, e2e and live-Zabbix tests pass as of 2026-12-07, which adds the D20 simulator's 32 unit tests and its live test). Nothing tagged `[REPO]` has run on the testbed. The full network, port and budget tables are in the [topology](topology.md), the evidence behind each claim is in [topology-facts](topology-facts.md), and the interactive picture is the [viewer](../topology/index.html). When a component is deployed or removed, change its tag here in the same change ([rule 15](../development/coding-standards.md)).
+**State as of 2026-12-07**, observed on the testbed after the agent was deployed (the first sentence of the 2026-11-27 text, "built" in two meanings, still applies to the parts marked [REPO]). "Built" has two meanings here, so every component carries a tag: what *runs on the testbed* was observed on the host, and what is *in the repo* was only tested in isolation (352 unit tests and 64 isolated integration, e2e and live-Zabbix tests pass as of 2026-12-07, which adds the D20 simulator's 32 unit tests and its live test). Nothing tagged `[REPO]` has run on the testbed. The full network, port and budget tables are in the [topology](topology.md), the evidence behind each claim is in [topology-facts](topology-facts.md), and the interactive picture is the [viewer](../topology/index.html). When a component is deployed or removed, change its tag here in the same change ([rule 15](../development/coding-standards.md)).
 
 ## Containers and networks
 
 ```
-LEGEND  [RUN]  running on the testbed (observed 2026-11-27)    [STOP] exists, stopped
+LEGEND  [RUN]  running on the testbed (observed 2026-12-07)    [STOP] exists, stopped
         [REPO] built + tested in isolation, not deployed        [ -- ] not built
 
  people (LAN) ── http :13000                  owner ── ssh -L 18080:127.0.0.1:18080
@@ -26,13 +26,13 @@ LEGEND  [RUN]  running on the testbed (observed 2026-11-27)    [STOP] exists, st
 │
 │  [RUN] zbxai_zabbix_server :10051 ────────► [RUN] zbxai_postgres :5432  PostgreSQL 16
 │        Zabbix 8.0.0                                ├─ database `zabbix`   (Zabbix's data)
-│           │                                        └─ database `zbxai_agent`   [REPO]
-│           │ webhook media type [ -- ]                   roles: zbxai_agent_rw (owner)
+│           │                                        └─ database `zbxai_agent`   [RUN]
+│           │ webhook media type [RUN]                    roles: zbxai_agent_rw (owner)
 │           ▼                                                    zbxai_grafana_ro (SELECT)
-│  [REPO] zbxai_agent :8000  (profile `agent`)                         ▲
+│  [RUN]  zbxai_agent :8000  (profile `agent`)                         ▲
 │         receiver + worker thread in one container                    │ creates roles,
 │                                                                      │ database, schema
-│  [REPO] zbxai_migrate  (profile `setup`, one-shot, uid 70) ──────────┘
+│  [DONE] zbxai_migrate  (profile `setup`, one-shot, ran 2026-12-07) ──┘
 │
 └───────────────┬─────────────────────────────────────────────────────────────────────
                 │ (agent is also on model)
@@ -45,11 +45,11 @@ Volumes: zbxai_models (the 3B file) · zbxai_pgdata · zbxai_grafana · zbxai_se
 
 ## One problem, end to end
 
-Everything after the webhook is `[REPO]`, and the webhook itself is `[ -- ]`.
+Observed live on 2026-12-07: the webhook, the receiver, the queue, the context reads, the model call and the stored row all ran for three simulated problems (D20). Only the Grafana end of the chain is not running (Grafana is stopped).
 
 ```
-Zabbix server raises a problem   (template + triggers not yet applied to the real Zabbix)
-   │  webhook POST /v1/events, Bearer token                     [ -- ] media type + action
+Zabbix server raises a problem   (the simulated service of D20 is the only source so far; the provisioning template is not applied)
+   │  webhook POST /v1/events, Bearer token                     [RUN] media type + action
    ▼
 agent · receiver (uvicorn :8000)      401 bad token · 413 over 16 KiB · 422 invalid
    │  RESOLVED event ─► 200 ignored, never stored

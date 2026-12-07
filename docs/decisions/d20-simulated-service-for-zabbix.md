@@ -26,8 +26,11 @@ components: []
 
 **Bounds and guards:** at most 20 values per run, every socket call has a timeout, a refused step is retried 5 times and then fails. Names and keys are checked against a plain character set before they enter an expression (rule 7). `teardown` deletes only the host `payments-sim` and the group `ZBXAI simulated`, and refuses when that host is also in another group or the group holds another host.
 
-**What it is not:** it does not reinstate the replay rig removed by [D19](d19-scope-cut-after-full-review.md) (no log replay, no `history.push`, no token) and it adds no product component. It is test tooling, like `scripts/test-store.sh`. The agent itself is still not deployed, so these problems do not yet reach an analysis.
+**What it is not:** it does not reinstate the replay rig removed by [D19](d19-scope-cut-after-full-review.md) (no log replay, no `history.push`, no token) and it adds no product component. It is test tooling, like `scripts/test-store.sh`. Since 2026-12-07 the agent is deployed and these problems reach an analysis (see Addendum).
 
 **Verified (2026-12-07):** 32 unit tests (the whole unit suite is 338 and `ruff` is clean); the whole cycle (apply twice, fire, three problems with the severities and names above, `status`, clear resolves all three, teardown leaves nothing) on a throwaway Zabbix 8.0.0 through `scripts/test-store.sh`, with every other container unchanged and nothing left behind; then on the real Zabbix: `apply` created 7 objects and a second `apply` changed nothing, `fire` had 5 of 5 values accepted and `status` showed the three open problems. Not yet run on the real Zabbix: `clear` and `teardown` (*unverified* there, verified on the throwaway).
 
 **Remove it:** `scripts/zbx-sim.sh teardown --signoff W1,W2,W3,W4` (see the backlog item `sim-service-teardown`).
+
+## Addendum (2026-12-07): the simulator now feeds the agent
+The agent was deployed the same day (see [testbed](../operations/testbed.md#agent-deployed-2026-12-07)). The agent's read-only user group has read on both `ZBXAI modules` and `ZBXAI simulated`, so it can read the simulated problems; the host `payments-sim` stays only in `ZBXAI simulated` (so the teardown guard above still holds). The webhook action sends problems of severity Warning or higher in those two groups. `zbx-sim.sh clear` then `fire` raised 3 problems, the real Zabbix server posted them to the agent (3 x 202), and two analyses plus one grouped event were stored. Removing the wiring and removing the simulator are separate teardowns.

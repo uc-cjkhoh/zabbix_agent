@@ -1,7 +1,7 @@
 # Zabbix Agent — Knowledge Base
 
 Docs-only knowledge base for a **local-host Zabbix AI agent** that analyses Zabbix trends and detects issues
-early, so they can be prevented. Status: **planning**. The design plan is approved and the implementation plan is written for review; only part is built: the llama slice and a Zabbix, PostgreSQL and Grafana slice on the testbed, and the agent's core code (unit-tested, not deployed); the scope was cut on 2026-11-27 ([D19](docs/decisions/d19-scope-cut-after-full-review.md)); see [testbed](docs/operations/testbed.md).
+early, so they can be prevented. Status: **planning**. The design plan is approved and the implementation plan is written for review; only part is built: the llama slice and a Zabbix, PostgreSQL and Grafana slice on the testbed, and the agent, deployed on 2026-12-07 and proven end to end for simulated problems (Zabbix webhook to stored analysis; Grafana still stopped); the scope was cut on 2026-11-27 ([D19](docs/decisions/d19-scope-cut-after-full-review.md)); see [testbed](docs/operations/testbed.md).
 
 Owner: chiajun. Created: 2026-11-23. The owner's requirements are recorded in this KB; there is no separate source brief.
 
@@ -34,7 +34,7 @@ Llama (model, on llama.cpp), Zabbix (monitoring source), Grafana (monitoring UI 
   stack runs there yet, and anything marked *unverified* was not observed.
 - Not built: the design plan is approved, the [topology](docs/architecture/topology.md) is written, and the
   [implementation plan](docs/development/implementation-plan/index.md) awaits review. The agent's receiver, worker,
-  pipeline, clients and store exist as unit-tested code in the code root (2026-11-26), not deployed; the webhook
+  pipeline, clients and store exist as unit-tested code in the code root and run on the testbed since 2026-12-07; the webhook
   and the provisioning are not written, and no MCP server is planned until tool calls prove reliable ([D7](docs/decisions/d7-thin-readonly-mcp-server.md)).
 
 ## Rulebook
