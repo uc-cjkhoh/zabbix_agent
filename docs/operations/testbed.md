@@ -172,7 +172,23 @@ Done at the owner's request ("deploy the agent on the testbed", with the real-Za
 
 **Quality note (observed):** the 3B model's answers are generic and over-confident (for example `confidence high` with the hypothesis "The payments simulator is not functioning correctly" for the latency problem). The plumbing is proven; the usefulness of the analysis is not (`pipeline-real-model` stays open).
 
-**Still not done:** Grafana is stopped, so nothing shows the analysis to a person yet; starting it needs the Grafana token installed from `zbxai_provision` and the datasource check (`grafana-datasource-check`: the entrypoint wrapper, `$ENV_VAR` expansion in the provisioning file and the read-only login are *unverified*). Start it by name only when the owner asks. Remove the wiring with `scripts/zbx-wiring.sh teardown --signoff P1,...,P9` (verified on a throwaway; not run on the real Zabbix).
+**Still not done (as of the deploy):** Grafana was stopped. It was started later the same day, see [Grafana started](#grafana-started-2026-12-07). Remove the wiring with `scripts/zbx-wiring.sh teardown --signoff P1,...,P9` (verified on a throwaway; not run on the real Zabbix).
+
+## Grafana started (2026-12-07)
+Started at the owner's request ("start Grafana and check the datasource"), by name with `docker compose ... up -d --no-deps grafana` (the stopped container was recreated from the new definition; the volume `zbxai_grafana` was kept). The snapshot of every other container was identical before and after.
+
+| Check | Result (observed) |
+|---|---|
+| Container | `zbxai_grafana` 13.0.2 healthy 50 s after the start, `0.0.0.0:13000->3000`, on `front` and `app`; `GET /api/health` `database ok`; from the workstation across the LAN `:13000/api/health` and `/login` answered 200 |
+| Provisioning | The log shows `inserting datasource from configuration name=zbxai-analyses`; no provisioning error. `/api/datasources` lists one datasource: `grafana-postgresql-datasource`, `readOnly true`, user `zbxai_grafana_ro`, url `zbxai_postgres:5432`. It shows `isDefault true` although the file says false (Grafana makes the only datasource the default) |
+| Password path (was *unverified*) | The datasource health check answered `Database Connection OK` with a password that is in no file or environment entry of the compose file, so the entrypoint wrapper and the `$ENV_VAR` expansion in the provisioning file work on Grafana 13.0.2 |
+| Read through Grafana | `select current_user, current_database()` returned `zbxai_grafana_ro`; `select ... from v_ai_analyses` returned the 2 stored analyses |
+| Writes refused | `INSERT INTO events ...` failed with `permission denied for table events`; `CREATE TABLE` failed with `permission denied for schema public`; the owner's view afterwards: 3 events, 2 analyses, no probe table |
+| Other databases | `zbxai_grafana_ro` connecting to the `zabbix` database was refused (`User does not have CONNECT privilege`) |
+| Wider than the view | The role can also `SELECT` the base tables `events` (3 rows) and `analyses` (2): the migration grants SELECT on every table and view, as designed |
+| Login used | The shared development login (D16), passed to curl on stdin from the testbed file, never on a command line or in output |
+
+**Not done:** no dashboard exists (Task 2.9 is not built), so the analyses can only be read in Explore (or `v_ai_analyses` through psql); the Zabbix plugin and datasource (D11's problems view) are not installed, so the Grafana Zabbix token in `zbxai_provision` is still unused; deleting the datasource in the UI and restarting to see it return was not tried. Stop it again with `docker stop zbxai_grafana` (the owner's call).
 
 ## Not ours: leave alone
 Four stopped containers `ch1` to `ch4` (image `clickhouse-testenv:almalinux9-systemd`) and the network

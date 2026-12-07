@@ -17,7 +17,7 @@ LEGEND  [RUN]  running on the testbed (observed 2026-12-07)    [STOP] exists, st
  people (LAN) ── http :13000                  owner ── ssh -L 18080:127.0.0.1:18080
         │                                           │
 ┌─ zbxai_front  172.30.60.0/24 (not internal) ──────┼─────────────────────────────────
-│  [STOP] zbxai_grafana :3000                 [RUN] zbxai_zabbix_web :8080
+│  [RUN]  zbxai_grafana :3000                 [RUN] zbxai_zabbix_web :8080
 │         published 0.0.0.0:13000                   published 127.0.0.1:18080 (loopback)
 │         Grafana 13.0.2, read-only                 Zabbix 8.0.0 web + JSON-RPC API
 └───────────────┬───────────────────────────────────┬─────────────────────────────────
@@ -45,7 +45,7 @@ Volumes: zbxai_models (the 3B file) · zbxai_pgdata · zbxai_grafana · zbxai_se
 
 ## One problem, end to end
 
-Observed live on 2026-12-07: the webhook, the receiver, the queue, the context reads, the model call and the stored row all ran for three simulated problems (D20). Only the Grafana end of the chain is not running (Grafana is stopped).
+Observed live on 2026-12-07: the webhook, the receiver, the queue, the context reads, the model call and the stored row all ran for three simulated problems (D20). Grafana has run since the same day and reads the stored rows through its read-only datasource, but no dashboard shows them yet (Explore only).
 
 ```
 Zabbix server raises a problem   (the simulated service of D20 is the only source so far; the provisioning template is not applied)
@@ -66,7 +66,7 @@ agent · worker thread   one lane, backoff 2 to 60 s, 5 attempts
    │  3. validate in code: evidence ids must exist · confidence capped if context incomplete
    ▼
 analyses row ─► view v_ai_analyses ─► Grafana datasource `zbxai-analyses`
-                                      (read-only role; provisioned, never connected: Grafana is stopped)
+                                      (read-only role; provisioned and connected 2026-12-07; no dashboard yet, Explore only)
 ```
 
 ## Inside the agent (`src/zbxai/`)

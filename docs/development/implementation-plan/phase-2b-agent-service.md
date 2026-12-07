@@ -118,7 +118,7 @@ Each task ends with a commit step (ask first, Q7).
 - [ ] **Step 1: Write failing tests:** `test_analyses_panel_reads_the_view_only`, `test_analyses_panel_refresh_is_30s`,
   `test_analyses_panel_has_no_html_cells`, `test_event_link_absent_without_base_url`, `test_times_shown_in_utc` (panel timezone `utc`).
 - [ ] **Step 2: Run, expecting FAIL. Step 3: Write** the dashboard. **Step 4: Run, expecting PASS.**
-- [ ] **Step 5: [TESTBED] Read-only proof (verification item `pg-datasource-readonly`):** through Grafana's query API on `zbxai-analyses`,
+- [ ] **Step 5: [TESTBED] Read-only proof (verification item `pg-datasource-readonly`):** *(done 2026-12-07 except the delete-and-restart check; no dashboard exists, so the rest of Task 2.9 is open)* through Grafana's query API on `zbxai-analyses`,
   `SELECT` from the view works, `INSERT` and `CREATE TABLE` fail, `SELECT current_database()` is `zbxai_agent`, and reading a Zabbix table
   fails. Confirm dashboards and data sources came from files (delete them in the UI, restart, they return). Delete the backlog entry.
 

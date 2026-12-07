@@ -3,12 +3,12 @@
  *
  * Left panel  = what is built, from codebase/deploy/compose.yaml and the status line of
  *               docs/architecture/topology.md. Run state checked on the testbed 2026-11-27 after the cleanup: llama,
- *               postgres, zabbix_server and zabbix_web run and are healthy; grafana is stopped (kept, paused), see
+ *               postgres, zabbix_server and zabbix_web run and are healthy; grafana was stopped then (started again 2026-12-07), see
  *               `observed`. D19 (2026-11-27) removed edge, mcp and the replay rig from compose and the design, and the
  *               containers zbxai_edge, zbxai_mcp and zbxai_replay were removed from the testbed the same day.
  *               Also 2026-12-07, observed: the agent service (compose profile agent) runs healthy, the migrate one-shot ran twice,
  *               the database zbxai_agent with its two roles exists, and the webhook media type and action exist on the real Zabbix. The
- *               Grafana datasource file is provisioned but never connected (Grafana is stopped).
+ *               Grafana was started again 2026-12-07 and its datasource connects (read-only).
  * Right panel = the target, from topology.md sections 3 to 5 (container table is the authority).
  *
  * Status words follow the KB (coding-standards rule 14):
@@ -55,10 +55,10 @@ window.TOPOLOGY = {
     { id: "grafana", name: "zbxai_grafana", zone: "front", kind: "svc", status: "built",
       sub: "Dashboards, read-only · LAN :13000",
       nets: { target: ["front", "app"], built: ["front", "app"] },
-      observed: "reached from the workstation 2026-11-24; stopped since 2026-11-24, not removed (checked 2026-11-26)",
+      observed: "reached from the workstation 2026-11-24; stopped 2026-11-24 to 2026-12-07; started again 2026-12-07, healthy, :13000 answers 200 from the workstation",
       detail: { Listens: "3000", Published: "0.0.0.0:13000 (D16)", Volumes: "zbxai_grafana, zbxai_secrets/grafana (read-only)", "RAM": "0.17 GB observed" },
       note: "Own read-only Zabbix token and a SELECT-only PostgreSQL role; no alert rules (rule 16).",
-      leftNote: "Since 2026-11-27 compose mounts a PostgreSQL datasource file (zbxai-analyses, read-only role, password set by an entrypoint wrapper) and has Grafana's entrypoint wrapper; repo only, nothing of it ran with Grafana (stopped), so the wrapper, the expansion and the login are unverified. The Zabbix datasource is not built." },
+      leftNote: "Since 2026-11-27 compose mounts a PostgreSQL datasource file (zbxai-analyses, read-only role, password set by an entrypoint wrapper) and has Grafana's entrypoint wrapper; observed 2026-12-07: the wrapper, the $ENV_VAR expansion and the read-only login work (datasource health: Database Connection OK); no dashboard exists yet. The Zabbix datasource is not built." },
     { id: "zabbix_web", name: "zbxai_zabbix_web", zone: "front", kind: "svc", status: "built",
       sub: "Zabbix frontend and API · host loopback :18080",
       nets: { target: ["front", "app"], built: ["front", "app"] },

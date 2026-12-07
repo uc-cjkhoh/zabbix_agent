@@ -7,7 +7,7 @@ components: []
 # Topology facts
 
 One-screen version of the [topology](topology.md). **Status: partly built; Grafana is paused.** On the testbed exist the networks `front`, `app` and `model`, the volumes and the containers llama (3B model),
-postgres, zabbix_server, zabbix_web and grafana ([topology status](topology.md)); of these llama, postgres, zabbix_server and zabbix_web run (restarted 2026-11-26; seen healthy again 2026-11-27 after the cleanup, `zabbix_web` recreated that day); grafana has been stopped since 2026-11-24, not removed. Since 2026-12-07 `zbxai_agent` also runs (healthy; see [Agent deployed](../operations/testbed.md#agent-deployed-2026-12-07)). The edge proxy and the interim MCP server were cut by [D19](../decisions/d19-scope-cut-after-full-review.md) and, with the replay container, removed from the testbed on 2026-11-27 (observed, [Cleanup done](../operations/testbed.md#cleanup-done-d19-2026-11-27)). The agent service, the migrate one-shot, reporters and test networks do not exist on the testbed (the agent and the migrate step are built in the repo since 2026-11-27 and not deployed, see the [topology](topology.md)). The evidence below is what has
+postgres, zabbix_server, zabbix_web and grafana ([topology status](topology.md)); of these llama, postgres, zabbix_server and zabbix_web run (restarted 2026-11-26; seen healthy again 2026-11-27 after the cleanup, `zabbix_web` recreated that day); grafana was stopped from 2026-11-24 and started again on 2026-12-07 (healthy, `0.0.0.0:13000`). Since 2026-12-07 `zbxai_agent` also runs (healthy; see [Agent deployed](../operations/testbed.md#agent-deployed-2026-12-07)). The edge proxy and the interim MCP server were cut by [D19](../decisions/d19-scope-cut-after-full-review.md) and, with the replay container, removed from the testbed on 2026-11-27 (observed, [Cleanup done](../operations/testbed.md#cleanup-done-d19-2026-11-27)). The agent service, the migrate one-shot, reporters and test networks do not exist on the testbed (the agent and the migrate step are built in the repo since 2026-11-27 and not deployed, see the [topology](topology.md)). The evidence below is what has
 been observed on the testbed plus the design reasoning, so only the items marked *observed* are *proven to work*
 ([rule 14](../development/coding-standards.md)). Each claim carries a status:
 **observed** (seen on the real host), **designed** (follows from the design, not yet run), **unverified** (has a check in the
@@ -36,7 +36,7 @@ been observed on the testbed plus the design reasoning, so only the items marked
 
   Built: Grafana, Zabbix web, Zabbix server (on app only), PostgreSQL, llama-server (3B model).
   Running 2026-11-27 (observed after the cleanup): llama-server, PostgreSQL, Zabbix server and Zabbix web (published on
-  127.0.0.1:18080 only; the LAN is refused). Grafana is stopped (container, image and volume kept), so :13000 does
+  127.0.0.1:18080 only; the LAN is refused). Grafana was stopped when this was written (container, image and volume kept), so :13000 did
   not answer. The edge proxy, the official MCP server and the replay container were removed by D19 on 2026-11-27.
   Built in the repo 2026-11-27, not created on the testbed: the agent service, the migrate one-shot, the database zbxai_agent with
   its roles zbxai_agent_rw and zbxai_grafana_ro, and Grafana's PostgreSQL datasource file.

@@ -1,6 +1,6 @@
 ---
 title: Backlog - what is left of the 2026-11-27 review's required items
-description: One item remains open (grafana-datasource-check); the other ten are fixed and checked, listed below with how
+description: Nothing remains open; all eleven required items are fixed and checked, listed below with how
 components: []
 ---
 
@@ -10,9 +10,7 @@ Source: the full review of the architecture and the codebase. What it rated not 
 
 ## Open
 
-| ID | Item | Check |
-|---|---|---|
-| `grafana-datasource-check` | Start Grafana by name (stopped since 2026-11-24; the owner's go) and check the provisioned datasource `zbxai-analyses`. *Unverified end to end:* Grafana documents `$ENV_VAR` expansion in provisioning files but not `$__file{}`, so the expansion and the read-only login from Grafana have never run. Seen on 2026-11-27 without starting Grafana: the pinned image's entrypoint is `/run.sh` (user 472, `/bin/sh` present), and the wrapper's shell line exports the variable to the process it execs. | The datasource health check passes; `SELECT` from `v_ai_analyses` works; `INSERT` and `CREATE TABLE` fail; reading a Zabbix table fails (plan Task 2.9 step 5) |
+None. The last open item, `grafana-datasource-check`, was done on 2026-12-07 (below).
 
 ## Fixed on 2026-11-27 and checked
 
@@ -31,3 +29,4 @@ Source: the full review of the architecture and the codebase. What it rated not 
 | `webhook-payload` (code half) | Digit strings accepted for `severity` and `clock`; a valid `RESOLVED` event answers `200 ignored` and is never stored | Unit and isolated tests |
 | `deploy-agent-on-testbed` (2026-12-07) | Deployed in order on the testbed with the owner's go: files, runtime image rebuilt from the current `src/`, `secrets-init.sh`, `migrate`, the agent's Zabbix wiring (P1 to P9) and token, then `up -d --no-deps agent` | Observed: `/healthz` 200 from inside (`llama_ok`, `zabbix_ok`), existing services unchanged at every step (snapshots), and a problem raised on the real Zabbix reached a row in `v_ai_analyses` (see [testbed](../../operations/testbed.md#agent-deployed-2026-12-07)). `/healthz` from the `app` network by another container was not tried |
 | `webhook-real-payload` (2026-12-07) | Media type `ZBXAI webhook` (`tools/zbx_provision/media/zbxai_webhook.js`), the action and the user `zbxai_webhook`, built, proven on a throwaway Zabbix 8.0.0 against a fake receiver, then applied to the real one | The real Zabbix server posted 3 events to the real receiver, all `202`; the payload passed `validate_event`. Unverified: that `{EVENT.TIMESTAMP}` expands on 8.0.0 (the script falls back to the current time if it does not) |
+| `grafana-datasource-check` (2026-12-07) | Grafana started by name (`up -d --no-deps grafana`, the owner's go) and the provisioned datasource `zbxai-analyses` checked | Datasource health `Database Connection OK` (so the `$ENV_VAR` expansion and the entrypoint wrapper work); `current_user` is `zbxai_grafana_ro`; `SELECT` from `v_ai_analyses` returns the 2 stored analyses; `INSERT` and `CREATE TABLE` are denied; the Zabbix database refuses `CONNECT`; nothing was written (see [testbed](../../operations/testbed.md#grafana-started-2026-12-07)). Not tried: delete-in-the-UI and restart |
