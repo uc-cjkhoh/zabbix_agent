@@ -30,7 +30,7 @@ containers are in the [topology](topology.md).
                         v
                   analysis worker (fixed pipeline, one model call)
                      |            |
-       bounded Zabbix client     llama-server (Llama, CPU, internal network)
+       bounded Zabbix client     llama-server (Llama, CPU; model network, UI on 18082)
                      |
                   Zabbix API (read-only role)
                         |

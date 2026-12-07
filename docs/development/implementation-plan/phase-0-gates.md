@@ -16,7 +16,7 @@ Global constraints and protocol: [index](/unified/user/cj/ai_agent/zabbix_agent/
 
 **Interfaces:**
 - Produces: `/unified/user/cj/ai_agent/zabbix_agent/codebase/.env` (git-ignored, repo root; created from `/unified/user/cj/ai_agent/zabbix_agent/codebase/deploy/.env.example`) keys `ZBXAI_PREFIX`, `ZBXAI_FRONT_SUBNET`, `ZBXAI_APP_SUBNET`, `ZBXAI_MODEL_SUBNET`, `ZBXAI_TEST_SUBNET`,
-  `ZBXAI_SETUP_SUBNET`, `ZBXAI_GRAFANA_BIND`, `ZBXAI_GRAFANA_PORT`, `ZBXAI_ZBXWEB_PORT` (Zabbix web is bound to host loopback in compose, so it has no bind key, [D19](/unified/user/cj/ai_agent/zabbix_agent/kb/docs/decisions/d19-scope-cut-after-full-review.md)), `ZBXAI_RECEIVER_URL`,
+  `ZBXAI_SETUP_SUBNET`, `ZBXAI_GRAFANA_BIND`, `ZBXAI_GRAFANA_PORT`, `ZBXAI_ZBXWEB_BIND`, `ZBXAI_ZBXWEB_PORT` (the bind key came back on 2026-12-07; D19 had made it loopback in compose), `ZBXAI_RECEIVER_URL`,
   `ZBXAI_USED_RANGES` (comma list from the survey: the LAN, `docker0`, the ClickHouse network, plus resolver and proxy ranges when
   known). Also `LLAMA_CTX_SIZE` (32768) and `LLAMA_THREADS` (6), which `compose.yaml` reads; they exist in `.env` since the llama slice and
   must stay in `.env.example` and in `check_env`'s key list, or Compose passes an empty `--ctx-size`. `ZBXAI_FRONT_SUBNET` is already used by the network `zbxai_front` (now Grafana and Zabbix web only); Task 1.1 must adopt that network, not recreate it. Values are in the [topology](/unified/user/cj/ai_agent/zabbix_agent/kb/docs/architecture/topology.md).

@@ -14,11 +14,11 @@ components: []
 LEGEND  [RUN]  running on the testbed (observed 2026-12-07)    [STOP] exists, stopped
         [REPO] built + tested in isolation, not deployed        [ -- ] not built
 
- people (LAN) ── http :13000                  owner ── ssh -L 18080:127.0.0.1:18080
+ people (LAN) ── http :13000                  people (LAN) ── http :18080
         │                                           │
 ┌─ zbxai_front  172.30.60.0/24 (not internal) ──────┼─────────────────────────────────
 │  [RUN]  zbxai_grafana :3000                 [RUN] zbxai_zabbix_web :8080
-│         published 0.0.0.0:13000                   published 127.0.0.1:18080 (loopback)
+│         published 0.0.0.0:13000                   published 0.0.0.0:18080
 │         Grafana 13.0.2, read-only                 Zabbix 8.0.0 web + JSON-RPC API
 └───────────────┬───────────────────────────────────┬─────────────────────────────────
                 │ (also on app)                     │ (also on app)
@@ -37,7 +37,7 @@ LEGEND  [RUN]  running on the testbed (observed 2026-12-07)    [STOP] exists, st
 └───────────────┬─────────────────────────────────────────────────────────────────────
                 │ (agent is also on model)
 ┌─ zbxai_model  (internal) ───────────────────────────────────────────────────────────
-│  [RUN] zbxai_llama :8080   llama.cpp llama-server, CPU only, no published port
+│  [RUN] zbxai_llama :8080   llama.cpp llama-server, CPU only, UI published 0.0.0.0:18082 (also on front)
 │        Llama 3.2 3B Q4_K_M · ctx 32768 · 1 slot · no tools
 └─────────────────────────────────────────────────────────────────────────────────────
 Volumes: zbxai_models (the 3B file) · zbxai_pgdata · zbxai_grafana · zbxai_secrets · zbxai_provision

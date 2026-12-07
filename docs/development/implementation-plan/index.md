@@ -51,7 +51,7 @@ Every task includes these.
 - Defaults: exhaustion lead time 1 h; disk warning at 80%, high at 90%.
 - Targets (rehearsal): a problem is visible in Grafana within 30 s; analysis p95 3 min, set after the benchmark; analysis
   backlog drains within 15 min of a burst; at most 5 false problems per day.
-- All timestamps are epoch seconds in UTC in code and `timestamptz` in the database (the testbed zone is America/New_York).
+- All timestamps are epoch seconds in UTC in code and `timestamptz` in the database (the testbed zone is America/New_York; since 2026-12-07 the containers display Asia/Kuala_Lumpur, stored values are unchanged).
 - Secrets never appear in logs, error text, responses, URLs or commits; only in the secret store.
 - Subnets and ports come from the topology document; `/unified/user/cj/ai_agent/zabbix_agent/codebase/deploy/.env.example` has no real defaults. The real values live only in the
   git-ignored `/unified/user/cj/ai_agent/zabbix_agent/codebase/.env` (repo root, outside `/unified/user/cj/ai_agent/zabbix_agent/codebase/deploy/`). No testbed-specific value

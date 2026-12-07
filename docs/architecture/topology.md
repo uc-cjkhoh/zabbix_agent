@@ -29,7 +29,7 @@ check in the [verification backlog](../development/backlog/design-verification.m
 
 ## 2. Container and network topology
 ```
- LAN ─ Grafana :13000 ─┐         ssh tunnel ─ Zabbix web 127.0.0.1:18080 ─┐
+ LAN ─ Grafana :13000 ─┐         LAN ─ Zabbix web :18080 ─────────────────┐
                        │                                                  │
  ┌─ zbxai_front ───────┴──────────────────────────────────────────────────┴─────────────────┐
  │  zbxai_grafana :3000                          zbxai_zabbix_web :8080                      │
@@ -43,7 +43,8 @@ check in the [verification backlog](../development/backlog/design-verification.m
                                  │ (agent and zabbix_server also on model)
  ┌─ zbxai_model (172.30.62.0/24, internal: true) ────────────────────────────────────────────┐
  │  zbxai_llama :8080  (llama-server, --parallel 1, model file in volume zbxai_models)       │
- │  reached only by zbxai_agent (analysis) and zbxai_zabbix_server (health check)            │
+ │  reached by zbxai_agent (analysis) and zbxai_zabbix_server (health check); since          │
+ │  2026-12-07 also on front, UI published on 0.0.0.0:18082 (D12 addendum)                   │
  └───────────────────────────────────────────────────────────────────────────────────────────┘
 
  transient:  zbxai_test (172.30.63.0/24, internal) = zbxai_pgtest + zbxai_test_run (integration tests; created and removed by `scripts/test-store.sh` for each run, none exists between runs)
@@ -53,7 +54,7 @@ check in the [verification backlog](../development/backlog/design-verification.m
 ## 3. Networks
 | Network | Subnet | Internal | Members | Purpose |
 |---|---|---|---|---|
-| `zbxai_front` | 172.30.60.0/24 | no | grafana, zabbix_web | Only path to published ports (Grafana on the LAN, Zabbix web on host loopback) |
+| `zbxai_front` | 172.30.60.0/24 | no | grafana, zabbix_web, llama (since 2026-12-07) | Only path to published ports (Grafana and Zabbix web on the LAN, both `0.0.0.0`) |
 | `zbxai_app` | 172.30.61.0/24 | yes | all services except llama | Service traffic; no egress |
 | `zbxai_model` | 172.30.62.0/24 | yes | llama, agent, zabbix_server | Model traffic; no egress |
 | `zbxai_test` | 172.30.63.0/24 | yes | pgtest, test_run | Throwaway test runs |
@@ -77,7 +78,7 @@ All names start with `zbxai_`. Image tags and digests are fixed in `versions.env
 |---|---|---|---|---|---|
 | `zbxai_postgres` | app | 5432 | none | `zbxai_pgdata` (databases: `zabbix`, owned by the superuser `zabbix`, exists; `zbxai_agent`, the analysis store, owner role `zbxai_agent_rw`, read-only role `zbxai_grafana_ro`: created by `zbxai_migrate`, **not on the testbed yet**), `zbxai_secrets/pg` | 0.16 GB observed idle |
 | `zbxai_zabbix_server` | app, model | 10051 (trapper) | none | none | 1.0 GB |
-| `zbxai_zabbix_web` | front, app | 8080 (observed) | 127.0.0.1:18080, host loopback only ([D16](../decisions/d16-zabbix-web-and-grafana-on-lan-with-shared-login.md) amended by [D19](../decisions/d19-scope-cut-after-full-review.md); observed on the testbed 2026-11-27 after the container was recreated: `127.0.0.1:18080->8080`, and the LAN refuses 18080) | none (reads `zbxai_secrets/zabbix`) | 0.05 GB observed |
+| `zbxai_zabbix_web` | front, app | 8080 (observed) | 0.0.0.0:18080 ([D16](../decisions/d16-zabbix-web-and-grafana-on-lan-with-shared-login.md); loopback only 2026-11-27 to 2026-12-07 after D19, back on `0.0.0.0` at the owner's request on 2026-12-07; observed: `0.0.0.0:18080->8080`, and `http://<testbed>:18080/` answers 200 from the workstation) | none (reads `zbxai_secrets/zabbix`) | 0.05 GB observed |
 | `zbxai_grafana` | front, app | 3000 | 0.0.0.0:13000 (D16; first planned as the LAN address) | `zbxai_grafana`, `zbxai_secrets/grafana` | 0.17 GB observed |
 | `zbxai_agent` (receiver and worker modules, one service, [D19](../decisions/d19-scope-cut-after-full-review.md); **deployed 2026-12-07 as `python -m zbxai.agent`, compose profile `agent`, healthy**: read-only root, tmpfs `/tmp`, `stop_grace_period` 60 s, healthcheck `GET /healthz` only) | app, model | 8000 (receiver; env `RECEIVER_PORT` overrides it, used by tests only) | none | `zbxai_secrets/agent` (read-only: `pg_dsn`, `receiver_token`, `zbx_token`) | 0.5 GB estimate (0.2 receiver, 0.3 worker) |
 | `zbxai_migrate` (one-shot, **compose profile `setup`; ran twice on 2026-12-07, the second run applied nothing**) | app | none | none | `zbxai_secrets/pg` and `zbxai_secrets/migrate` (read-only); runs as user 70:70 | transient |
@@ -104,8 +105,7 @@ Also created: the volume `zbxai_secrets` (written by `scripts/secrets-init.sh`, 
 - **Disk (estimate, unverified):** images and the two model files take about 10 GB; Zabbix history grows with NVPS (83 at
   the reference, 250 at 3 times). The rehearsal starts at history 3 days and trends 30 days and is resized from the
   measurement in Task 1.4 step 8. The 40 GB free is shared.
-- **Time zones:** every container runs `TZ=UTC`; Zabbix web `PHP_TZ=UTC`; PostgreSQL `timezone=UTC`; Grafana default
-  timezone UTC. The testbed's own zone (America/New_York) is never used in code. Variable names to confirm at build.
+- **Time zones (changed 2026-12-07, owner: "make sure the datetime match Malaysia datetime"):** every container runs `TZ=Asia/Kuala_Lumpur` (UTC+8, one key `ZBXAI_TZ` with that default in compose); Zabbix web `PHP_TZ`, PostgreSQL `timezone` and `log_timezone`, and Grafana's default timezone use the same value. It was UTC everywhere before. Stored data is unchanged: code uses epoch seconds in UTC and the database uses `timestamptz`, so only display and log timestamps moved. The testbed host stays on America/New_York (not ours, never used in code).
 
 ## 8. Resource policy
 - Set `mem_limit` on every container from measured usage plus headroom, after Phase 1. **No tight limit on `zbxai_llama` before

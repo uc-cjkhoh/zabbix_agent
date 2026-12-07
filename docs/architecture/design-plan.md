@@ -82,7 +82,7 @@ Role of each piece; the flow is in the [overview](overview.md).
 | Receiver and queue | Authenticates, validates, dedupes, queues events | Bounded queue; drops are counted, never silent; one agent service with the worker (`python -m zbxai.agent`: the receiver in the main thread, the worker in one thread). `POST /v1/events` answers 202 accepted or grouped, 200 duplicate, 200 ignored (a valid `RESOLVED` event, never stored: a recovery must not be analysed as a new problem), 503 queue full or store down, 401, 413, 422; `severity` and `clock` may be ints or digit strings. Grouped events are capped at 50 per parent, and an overflow counts as a drop |
 | Analysis worker | One problem at a time through the pipeline (section 8) | Single lane, because inference is CPU-bound. Events left queued or running past the expiry get a "no analysis" note, in bounded batches (100, `SKIP LOCKED`), checked at most every 60 s |
 | MCP server (read-only), gated | The only path from the model to Zabbix, if model lookups are ever enabled | Section 6; not built, none runs ([D19](../decisions/d19-scope-cut-after-full-review.md)) |
-| Model runtime | llama.cpp `llama-server` serving Llama over a local OpenAI-compatible API | Section 9; internal-only Docker network |
+| Model runtime | llama.cpp `llama-server` serving Llama over a local OpenAI-compatible API | Section 9; model network; its UI is published on 18082 since 2026-12-07 (D12 addendum) |
 | Analysis store | Analyses, dedupe keys, cooldowns, queue | A separate database `zbxai_agent` in the existing PostgreSQL instance, built 2026-11-27 by `python -m zbxai.migrate`, created on the testbed on 2026-12-07; the agent's role `zbxai_agent_rw` owns it, Grafana's `zbxai_grafana_ro` is SELECT-only and cannot connect to the Zabbix database |
 | Self-monitoring | Zabbix watches the agent's, model's and Grafana's health and queue depth | The monitor must not depend on the thing it monitors |
 
@@ -214,7 +214,7 @@ a real target can separate it. Disk is the tighter limit: history and trends nee
 - An internal-only Docker network really blocks egress under firewalld; setup downloads work from the testbed (only DNS was
   checked); Zabbix webhooks can post to the receiver's private Docker address (the docs show no restriction, not proof).
 - Official images (Zabbix, `llama-server`, Grafana) run under SELinux Enforcing with named volumes; published ports (Grafana on
-  13000; Zabbix web is host loopback only since D19) reach the LAN through firewalld.
+  13000; Zabbix web on 18080, back on 0.0.0.0 since 2026-12-07) reach the LAN through firewalld.
 - The Grafana Zabbix plugin works with the chosen Zabbix version (no compatibility table; 8.0 appears only in changelog
   fixes). The PostgreSQL data source works with a SELECT-only role and provisioned dashboards.
 

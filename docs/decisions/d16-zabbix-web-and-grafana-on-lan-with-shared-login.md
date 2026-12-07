@@ -1,13 +1,15 @@
 ---
 title: D16 Zabbix web and Grafana on the LAN with a shared development login
-description: Owner decision to publish Grafana on 0.0.0.0 with one shared development login; Zabbix web is on host loopback only since D19
+description: Owner decision to publish Grafana and Zabbix web on 0.0.0.0 with one shared development login (Zabbix web was loopback-only from D19 until 2026-12-07)
 components: []
 ---
 
-# D16 — Grafana on 0.0.0.0, one shared development login (Zabbix web on loopback since D19)
+# D16 — Grafana and Zabbix web on 0.0.0.0, one shared development login
 
 **Status:** owner decision (2026-11-24): the owner asked to set up the Zabbix and Grafana containers first, bound to `0.0.0.0` for remote access, with one shared development login
 for all consoles. **Amended 2026-11-27 by [D19](d19-scope-cut-after-full-review.md):** Zabbix web is published on host loopback only (`127.0.0.1:${ZBXAI_ZBXWEB_PORT}`, reach it through an ssh tunnel); the llama proxy and its web UI no longer exist. The text below is the original decision; the consequences that mention Zabbix web on the LAN no longer apply: the new compose file was applied on the testbed on 2026-11-27 and Zabbix web now listens on `127.0.0.1:18080` only (observed; the LAN is refused).
+
+**Addendum 2026-12-07 (owner):** the owner asked for every web UI to be reachable from a remote machine on `0.0.0.0`. Zabbix web is published on `0.0.0.0:18080` again: compose uses `${ZBXAI_ZBXWEB_BIND}:${ZBXAI_ZBXWEB_PORT}:8080` (the bind key is back; testbed `.env` has `0.0.0.0`), and only `zbxai_zabbix_web` was recreated (observed: `0.0.0.0:18080->8080`, healthy, `http://<testbed>:18080/` answers 200 from the workstation, every other container unchanged). The D19 amendment above and the words "Since D19 only Grafana is on `0.0.0.0`" are superseded by this addendum. The llama web UI is not published: llama sits on the internal `zbxai_model` network by design ([D12](d12-operational-data-stays-in-network.md)), which cannot publish a port.
 
 **Decision:**
 - Zabbix web was published on `0.0.0.0:18080` and Grafana on `0.0.0.0:13000` (`ZBXAI_ZBXWEB_BIND`, `ZBXAI_GRAFANA_BIND`). This overrode the topology's earlier choice of loopback for Zabbix web

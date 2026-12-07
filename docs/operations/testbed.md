@@ -58,7 +58,7 @@ The container held about 1.8 GiB of RAM afterwards (at `--ctx-size 4096`).
 At `--ctx-size 32768` (2026-11-23): 4.9 GiB when idle, and 6.3 GiB after one 12,523-token prompt; a completely full 32k context was not run, so its peak is *unverified*
 (expect more than 6.3 GiB). That 12.5k prompt took 283 s (44 tokens/s in) and generation fell to 2.9 tokens/s at that depth (14 on a short prompt). Hardening was read back with `docker inspect` and `docker exec`: user `nobody`, read-only root, all
 capabilities dropped, no published ports, SELinux `Enforcing`. This is one short request, not the benchmark; the 120 s gate in Task 2.5 step 6 is still open.
-`llama-server` itself has no API key and allows all origins; it is only on the internal network.
+`llama-server` itself has no API key and allows all origins. Since 2026-12-07 its UI is published on the LAN (see [llama UI on 18082](#llama-ui-on-18082-2026-12-07)).
 Remote access through the proxy (verified 2026-11-23 and 2026-11-24 from the workstation, same LAN) is withdrawn by [D19](../decisions/d19-scope-cut-after-full-review.md): llama is reachable only on the internal network, and `scripts/check-edge.sh` is gone. The licence acceptance for the 3.2 3B file is the owner's, given in chat on 2026-11-23.
 
 ## Created by this project (Zabbix and Grafana slice, 2026-11-24)
@@ -122,7 +122,7 @@ Made at the owner's request with writes W1 to W5 signed off ([D20](../decisions/
 | Pushed values (W5) | `fire` on 2026-12-07: 5 of 5 values accepted; `status` then showed 3 open problems (severity 2, 3 and 4, names in D20). Later the same day the deploy test ran `clear` (all 3 resolved, 0 open) and `fire` again, so the 3 problems are open now and were analysed by the agent |
 | One-shot container | `zbxai_zbx_sim_run_<pid>` from the kept image `zbxai_test:<lock hash>` on `zbxai_app`, `--rm`, 256 MB, read-only root, no published port; each call snapshotted every other container before and after and found no change (observed, 4 calls) |
 | Login used | The shared development login (D16) from `deploy/secrets/web-credential` on the testbed, only by `apply`, `status` and `teardown`, inside the container's tmpfs; not printed |
-| How to see it | Zabbix web through `ssh -L 18080:127.0.0.1:18080 <testbed>`, then `http://127.0.0.1:18080`, Monitoring > Problems; the old problem `Linux: Zabbix agent is not available` (since 2026-11-24) is still open beside them |
+| How to see it | Zabbix web at `http://<testbed>:18080` (since 2026-12-07; before that an ssh tunnel), Monitoring > Problems; the old problem `Linux: Zabbix agent is not available` (since 2026-11-24) is still open beside them |
 | Remove | `scripts/zbx-sim.sh teardown --signoff W1,W2,W3,W4`: deletes only `payments-sim` and `ZBXAI simulated` (verified on a throwaway Zabbix, not yet on the real one). **Order:** with the agent wiring present, Zabbix refuses to delete `ZBXAI simulated` because the action names it (observed on a throwaway 8.0.0: the host is removed, the group kept, exit 1 with a message); run `scripts/zbx-wiring.sh teardown` first, or accept that the group stays |
 
 ## Cleanup done (D19), 2026-11-27
@@ -152,7 +152,7 @@ Done at the owner's request on 2026-11-27, about 06:55 to 07:05 UTC testbed time
 - `ss` shows only 22 and `127.0.0.1:18080` listening; `GET http://127.0.0.1:18080/` on the testbed answers 200; from the workstation the LAN ports 18080, 18081 and 18090 refuse connections.
 - The `ch1` to `ch4` containers do not show in `docker ps -a` (as already noted 2026-11-24); the network `clickhouse-testing-env` is still there. None of it was touched.
 
-**Zabbix web now needs an ssh tunnel:** `ssh -L 18080:127.0.0.1:18080 <testbed>`, then `http://127.0.0.1:18080` on the workstation.
+**Superseded 2026-12-07 (see [Web UIs on 0.0.0.0](#web-uis-on-0000-2026-12-07)).** At that time Zabbix web needed an ssh tunnel: `ssh -L 18080:127.0.0.1:18080 <testbed>`, then `http://127.0.0.1:18080` on the workstation.
 
 **Nothing from the cleanup is open.** `requirements.lock` was regenerated afterwards, at the owner's go (see the lock row above). The testbed code root holds only `deploy/`, `scripts/`, `.env`, `.dockerignore` and `.gitignore` (no `src/`, `tools/` or `tests/`; it never held them).
 
@@ -193,6 +193,30 @@ Started at the owner's request ("start Grafana and check the datasource"), by na
 
 **Not done:** no dashboard exists (Task 2.9 is not built), so the analyses can only be read in Explore (or `v_ai_analyses` through psql); the Zabbix plugin and datasource (D11's problems view) are not installed, so the Grafana Zabbix token in `zbxai_provision` is still unused; deleting the datasource in the UI and restarting to see it return was not tried. Stop it again with `docker stop zbxai_grafana` (the owner's call).
 
+## Web UIs on 0.0.0.0 (2026-12-07)
+
+Owner's request: every web UI reachable from a remote machine on `0.0.0.0`. Observed result:
+
+| UI | Published | Check |
+|---|---|---|
+| Grafana | `0.0.0.0:13000->3000` (unchanged) | `http://<testbed>:13000/` answers 200 from the workstation |
+| Zabbix web | `0.0.0.0:18080->8080` (was `127.0.0.1:18080`) | `http://<testbed>:18080/` answers 200 from the workstation; the agent still reaches it by name inside `zbxai_app` (200) |
+| llama.cpp UI | `0.0.0.0:18082->8080` (added later the same day, see [llama UI on 18082](#llama-ui-on-18082-2026-12-07)) | `http://<testbed>:18082/` answers 200 from the workstation |
+
+What changed: `deploy/compose.yaml` (the `zabbix-web` port is now `${ZBXAI_ZBXWEB_BIND}:${ZBXAI_ZBXWEB_PORT}:8080`), `deploy/.env.example` (the new key), the testbed's copy of the compose file and the testbed `.env` (`ZBXAI_ZBXWEB_BIND=0.0.0.0`, backup kept as `.env.bak-zbxweb`). `docker compose ... up -d --no-deps zabbix-web` recreated only `zbxai_zabbix_web` (healthy after 21 s); a before and after snapshot of every other container (state, health, restarts, start time) showed no change. Zabbix web was briefly down during the recreate; the Zabbix data is in PostgreSQL and was not touched. See [D16](../decisions/d16-zabbix-web-and-grafana-on-lan-with-shared-login.md) (addendum).
+
+## llama UI on 18082 (2026-12-07)
+
+Owner's request. Port 18082 was free on the host and in Docker. Changed: `deploy/compose.yaml` (`zbxai_llama` on `model` and `front`; port `${ZBXAI_LLAMA_BIND}:${ZBXAI_LLAMA_PORT}:8080`), `deploy/.env.example` and the testbed `.env` (`ZBXAI_LLAMA_BIND=0.0.0.0`, `ZBXAI_LLAMA_PORT=18082`, backup `.env.bak-llama`), and a comment in `scripts/check-llama.sh`. `up -d --no-deps llama` recreated only `zbxai_llama` (healthy); a before and after snapshot of every other container showed no change.
+
+Observed: `http://<testbed>:18082/` answers 200 `text/html` and `/health` answers `{"status":"ok"}` from the workstation; a chat completion through port 18082 answered; the agent still gets 200 from `http://zbxai_llama:8080/health`; `docker inspect` lists the networks `zbxai_front` and `zbxai_model`; 352 unit tests pass. **Egress (observed):** from inside `zbxai_llama`, `https://1.1.1.1` answered (curl exit 0) and `http://10.168.50.254` timed out (exit 28). That is a change to [D12](../decisions/d12-operational-data-stays-in-network.md) (addendum there). The ports now published on the testbed: 13000 (Grafana), 18080 (Zabbix web), 18082 (llama).
+
+## Time zone: Malaysia (2026-12-07)
+
+Owner's request: every component's date and time matches Malaysia (Asia/Kuala_Lumpur, UTC+8). Observed before: the workstation was `+08`, the testbed host `America/New_York` (-05, not ours, left alone), and all six containers `UTC`; all showed the same instant. After: `deploy/compose.yaml` takes one key `ZBXAI_TZ` (default `Asia/Kuala_Lumpur`) for `TZ` in all six services, `PHP_TZ` (Zabbix web), `timezone` and `log_timezone` (PostgreSQL) and `GF_DATE_FORMATS_DEFAULT_TIMEZONE` (Grafana). Each service was recreated with `up -d --no-deps`, postgres first, waiting for health between steps (no event was queued at the time).
+
+Observed after: `date` in all six containers prints `+08` and the same minute as the workstation; `show timezone` and `show log_timezone` in PostgreSQL print `Asia/Kuala_Lumpur`; the Zabbix server log lines carry local `13:34` stamps; Zabbix web has `PHP_TZ=Asia/Kuala_Lumpur`; Grafana's default timezone variable is set; all six containers healthy; the stored events (23 done, 24 done, 25 grouped) are intact and unchanged (`timestamptz`: event 23 reads `10:53:00+08` and `02:53:00` in UTC); the three open `payments-sim` problems are still open; Grafana (13000) and Zabbix web (18080) answer 200 from the workstation. *Unverified:* the Zabbix web page itself was not opened in a browser (users have timezone `default`, which follows `PHP_TZ`), and the Grafana date display was not looked at in a panel (no dashboard exists). The Task 2.9 plan still says panel times are shown in UTC (`test_times_shown_in_utc`); decide when that task is built.
+
 ## Not ours: leave alone
 Four stopped containers `ch1` to `ch4` (image `clickhouse-testenv:almalinux9-systemd`) and the network
 `clickhouse-testing-env` belong to another project. Never stop, remove or reuse them, and never run a
@@ -207,7 +231,7 @@ cleanup that could match them.
 - Only containers, networks and volumes carrying this project's prefix are ours to remove.
 - Pick the project's subnet and ports from outside the table above ([D3](../decisions/d3-network-isolation.md)).
 - Once containers exist, check that Grafana is reachable from the workstation (same 10.168.48.0/22 LAN) without touching
-  the testbed's configuration. Zabbix web is loopback-only after D19: reach it through an ssh tunnel.
+  the testbed's configuration. Zabbix web is on `0.0.0.0:18080` again since 2026-12-07 (it was loopback-only from D19 until then).
 - The owner gave the go on 2026-11-27 to remove what D19 cut from the testbed; it is done ([Cleanup done](#cleanup-done-d19-2026-11-27)). Anything else on the testbed still needs its own go.
 
 ## Not the same machine

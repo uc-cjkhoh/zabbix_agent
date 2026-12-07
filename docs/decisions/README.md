@@ -21,11 +21,11 @@ All of D1 to D20 are decided: the owner made D1 to D5, D8 to D20 and read-only v
 | D9 | Llama 3.1 8B (3B fallback) on llama.cpp `llama-server`, CPU only (owner-approved) | [d9-model-and-runtime.md](d9-model-and-runtime.md) |
 | D10 | Zabbix 8.0 LTS with PostgreSQL from official images (owner-approved) | [d10-zabbix-version-and-database.md](d10-zabbix-version-and-database.md) |
 | D11 | Grafana: monitoring UI and notification surface, read-only, not an alert engine; on-call skipped (owner decision) | [d11-grafana-monitoring-ui.md](d11-grafana-monitoring-ui.md) |
-| D12 | Operational data stays in the network (owner decision) | [d12-operational-data-stays-in-network.md](d12-operational-data-stays-in-network.md) |
+| D12 | Operational data stays in the network (owner decision); addendum 2026-12-07: llama joined `front` for its UI on 18082 | [d12-operational-data-stays-in-network.md](d12-operational-data-stays-in-network.md) |
 | D13 | The testbed is a rehearsal; the 50+ modules are a sizing reference (owner decision) | [d13-rehearsal-testbed-and-sizing-reference.md](d13-rehearsal-testbed-and-sizing-reference.md) |
 | D14 | `CHANGELOG.md` is the generated change log, times in UTC+8, rebuilt by a hook (owner decision) | [d14-changelog-generated-in-root.md](d14-changelog-generated-in-root.md) |
 | D15 | Withdrawn by D19: the authenticated llama proxy on 18081 is removed; llama is reachable only on the internal network | none (deleted) |
-| D16 | Grafana (13000) is published on 0.0.0.0 with one shared development login; Zabbix web is on host loopback only, after D19 amended it (owner decision) | [d16-zabbix-web-and-grafana-on-lan-with-shared-login.md](d16-zabbix-web-and-grafana-on-lan-with-shared-login.md) |
+| D16 | Grafana (13000) and Zabbix web (18080) are published on 0.0.0.0 with one shared development login; Zabbix web was loopback-only from D19 until 2026-12-07 (owner decision) | [d16-zabbix-web-and-grafana-on-lan-with-shared-login.md](d16-zabbix-web-and-grafana-on-lan-with-shared-login.md) |
 | D17 | Withdrawn by D19: the official `zabbix-mcp-server` interim is removed; D7 stays as a gated future decision | none (deleted) |
 | D18 | Withdrawn by D19: the log replay rig is removed, and its objects on the real Zabbix were torn down on 2026-11-27 | none (deleted) |
 | D19 | Scope cut after the full review: everything rated "not needed" or "not must" is removed or dropped; one agent service, no MCP server running (owner decision) | [d19-scope-cut-after-full-review.md](d19-scope-cut-after-full-review.md) |

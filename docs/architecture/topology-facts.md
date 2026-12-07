@@ -19,7 +19,7 @@ been observed on the testbed plus the design reasoning, so only the items marked
                                                 v                             v
   ┌─ front (not internal) ──────────────────────────────────────────────────────────┐
   │  Grafana     published on 0.0.0.0:13000 (D16); reads only, no alert rules        │
-  │  Zabbix web  published on 127.0.0.1:18080 only (D16 amended by D19)              │
+  │  Zabbix web  published on 0.0.0.0:18080 (D16; back since 2026-12-07)             │
   └───────────────────────────────┬──────────────────────────────────────────────────┘
                                   │ Grafana, Zabbix web also on app (read-only token, SELECT-only role)
   ┌─ app (internal, no egress) ───┴──────────────────────────────────────────────────┐
@@ -35,8 +35,8 @@ been observed on the testbed plus the design reasoning, so only the items marked
   Transient: setup 172.30.64.0/24 (egress, model download only), test 172.30.63.0/24 (internal)
 
   Built: Grafana, Zabbix web, Zabbix server (on app only), PostgreSQL, llama-server (3B model).
-  Running 2026-11-27 (observed after the cleanup): llama-server, PostgreSQL, Zabbix server and Zabbix web (published on
-  127.0.0.1:18080 only; the LAN is refused). Grafana was stopped when this was written (container, image and volume kept), so :13000 did
+  Running 2026-11-27 (observed after the cleanup): llama-server, PostgreSQL, Zabbix server and Zabbix web (then published on
+  127.0.0.1:18080 only; since 2026-12-07 it is `0.0.0.0:18080` again, observed). Grafana was stopped when this was written (container, image and volume kept), so :13000 did
   not answer. The edge proxy, the official MCP server and the replay container were removed by D19 on 2026-11-27.
   Built in the repo 2026-11-27, not created on the testbed: the agent service, the migrate one-shot, the database zbxai_agent with
   its roles zbxai_agent_rw and zbxai_grafana_ro, and Grafana's PostgreSQL datasource file.

@@ -60,12 +60,12 @@ window.TOPOLOGY = {
       note: "Own read-only Zabbix token and a SELECT-only PostgreSQL role; no alert rules (rule 16).",
       leftNote: "Since 2026-11-27 compose mounts a PostgreSQL datasource file (zbxai-analyses, read-only role, password set by an entrypoint wrapper) and has Grafana's entrypoint wrapper; observed 2026-12-07: the wrapper, the $ENV_VAR expansion and the read-only login work (datasource health: Database Connection OK); no dashboard exists yet. The Zabbix datasource is not built." },
     { id: "zabbix_web", name: "zbxai_zabbix_web", zone: "front", kind: "svc", status: "built",
-      sub: "Zabbix frontend and API · host loopback :18080",
+      sub: "Zabbix frontend and API · 0.0.0.0:18080",
       nets: { target: ["front", "app"], built: ["front", "app"] },
-      observed: "reached from the workstation 2026-11-24; stopped 2026-11-24, started again 2026-11-26; recreated 2026-11-27 on 127.0.0.1:18080 only, healthy, answers 200 on the testbed, and the LAN refuses 18080",
-      detail: { Listens: "8080", Published: "127.0.0.1:18080 (D16 amended by D19)", Volumes: "reads zbxai_secrets/zabbix", "RAM": "0.05 GB observed" },
-      note: "Admin-capable, shared development login over plain HTTP, so loopback only: reach it through an ssh tunnel.",
-      leftNote: "Since 2026-11-27 the testbed publishes 127.0.0.1:18080 only (recreated from the new compose; observed)." },
+      observed: "reached from the workstation 2026-11-24; stopped 2026-11-24, started again 2026-11-26; recreated 2026-11-27 on 127.0.0.1:18080 only, then recreated again 2026-12-07 on 0.0.0.0:18080 at the owner's request; healthy, and http://<testbed>:18080/ answers 200 from the workstation",
+      detail: { Listens: "8080", Published: "0.0.0.0:18080 (D16; loopback 2026-11-27 to 2026-12-07)", Volumes: "reads zbxai_secrets/zabbix", "RAM": "0.05 GB observed" },
+      note: "Admin-capable, shared development login over plain HTTP; published on the LAN like Grafana (owner decision 2026-12-07).",
+      leftNote: "Since 2026-12-07 the testbed publishes 0.0.0.0:18080 (recreated from the new compose; observed)." },
 
     // App
     { id: "postgres", name: "zbxai_postgres", zone: "app", kind: "svc", status: "built",
@@ -108,9 +108,9 @@ window.TOPOLOGY = {
     { id: "llama", name: "zbxai_llama", zone: "model", kind: "svc", status: "built",
       sub: "llama-server · Llama 3.2 3B Q4_K_M · :8080",
       subTarget: "llama-server · Llama 3.1 8B (3.2 3B for rehearsal) · :8080",
-      nets: { target: ["model"], built: ["model"] },
-      observed: "3B answered one short prompt 2026-11-23",
-      detail: { Listens: "8080", Published: "none (internal network only)", Volumes: "zbxai_models (read-only)", "RAM": "target 6.0 GB (8B); the 3B was observed at 1.8 GB (4k context) and 6.3 GB after a 12.5k prompt (32k context)" },
+      nets: { target: ["model"], built: ["model", "front"] },
+      observed: "3B answered one short prompt 2026-11-23; since 2026-12-07 also on front and published on 0.0.0.0:18082 (UI answers 200 from the workstation); from inside it reached https://1.1.1.1 (exit 0)",
+      detail: { Listens: "8080", Published: "0.0.0.0:18082 (owner decision 2026-12-07; D12 addendum)", Volumes: "zbxai_models (read-only)", "RAM": "target 6.0 GB (8B); the 3B was observed at 1.8 GB (4k context) and 6.3 GB after a 12.5k prompt (32k context)" },
       note: "--parallel 1: one model call at a time.",
       leftNote: "Runs the 3B model. The 8B and the real prompt size are not benchmarked (backlog model-benchmark)." },
 
@@ -149,7 +149,7 @@ window.TOPOLOGY = {
   /* status: "built" or "planned" (left panel). `to: []` = host level, no line drawn. */
   flows: [
     { id: "f1", from: ["people"], to: ["grafana"], proto: "HTTP 13000", net: "LAN, front", purpose: "The only notification surface", status: "built", observed: "reached from the workstation 2026-11-24; stopped since, not answering 2026-11-26" },
-    { id: "f2", from: ["people"], to: ["zabbix_web"], proto: "HTTP 18080 through an ssh tunnel", net: "ssh, front", purpose: "Zabbix frontend, fallback view and administration (D16 amended by D19)", status: "built", observed: "reached from the workstation across the LAN 2026-11-24 when it was published on 0.0.0.0; loopback only once the new compose is applied" },
+    { id: "f2", from: ["people"], to: ["zabbix_web"], proto: "HTTP 18080", net: "LAN, front", purpose: "Zabbix frontend, fallback view and administration (D16)", status: "built", observed: "reached from the workstation across the LAN 2026-11-24 when it was published on 0.0.0.0; loopback only 2026-11-27 to 2026-12-07; on 0.0.0.0 again since 2026-12-07 (observed: 200 from the workstation)" },
     { id: "f5", from: ["zabbix_server"], to: ["postgres"], proto: "PostgreSQL 5432", net: "app", purpose: "Zabbix history and configuration", status: "built" },
     { id: "f6", from: ["zabbix_web"], to: ["postgres", "zabbix_server"], proto: "5432, 10051", net: "app", purpose: "Frontend", status: "built" },
     { id: "f7", from: ["grafana"], to: ["zabbix_web"], proto: "JSON-RPC, read-only token", net: "app", purpose: "Problems view, trends", status: "planned" },
