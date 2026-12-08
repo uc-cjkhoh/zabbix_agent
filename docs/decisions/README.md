@@ -30,6 +30,7 @@ All of D1 to D20 are decided: the owner made D1 to D5, D8 to D20 and read-only v
 | D18 | Withdrawn by D19: the log replay rig is removed, and its objects on the real Zabbix were torn down on 2026-11-27 | none (deleted) |
 | D19 | Scope cut after the full review: everything rated "not needed" or "not must" is removed or dropped; one agent service, no MCP server running (owner decision) | [d19-scope-cut-after-full-review.md](d19-scope-cut-after-full-review.md) |
 | D20 | A simulated service (`payments-sim`) raises a Warning, an Average and a High problem on the real Zabbix through the sender protocol; test tooling, not the replay rig (owner decision, writes W1 to W5 signed off) | [d20-simulated-service-for-zabbix.md](d20-simulated-service-for-zabbix.md) |
+| D21 | APPROVED 2026-12-07, gate 1 FAILED twice (0 of 10, then 1 of 10 after the option B tuning), not deployed: the model may ask for extra read-only Zabbix facts through a bounded tool loop on the agent's own client (no MCP server); gated by a tool-call benchmark; amends D7 and D19 | [d21-model-driven-readonly-lookups.md](d21-model-driven-readonly-lookups.md) |
 
 ## Open questions (the owner's to decide; nothing is assumed)
 | # | Question | Blocks |
