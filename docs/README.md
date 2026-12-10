@@ -8,6 +8,7 @@ components: []
 
 | Folder | Holds |
 |---|---|
+| [guide/](guide/beginners-guide.md) | A teaching guide for a reader with no background: the building blocks, one problem end to end, what runs today |
 | [architecture/](architecture/index.md) | System flow, components and the approved design plan |
 | [decisions/](decisions/README.md) | Decision records D1..D13 and open questions |
 | [operations/](operations/testbed.md) | The testbed and safe operation; credentials only in a git-ignored local file |

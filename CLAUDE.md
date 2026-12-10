@@ -54,6 +54,7 @@ The one copy of the tree.
 ├── .claude/                      # settings.json, hooks/update-changelog.py, hooks/reap-session-tmp.sh, hooks/reap-session-scratchpad.sh
 └── docs/
     ├── README.md
+    ├── guide/                    # beginners-guide.md (teaching guide for a reader with no background)
     ├── architecture/             # index.md, overview.md, design-plan.md, built-system.md, topology.md, topology-facts.md
     ├── decisions/                # README.md (index + open questions), d1..d21 (d15, d17, d18 withdrawn; d21 approved, gate 1 failed twice)
     ├── operations/               # testbed.md, credentials.local.md (git-ignored)
