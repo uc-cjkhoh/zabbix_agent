@@ -45,7 +45,7 @@ Volumes: zbxai_models (the 3B file) · zbxai_pgdata · zbxai_grafana · zbxai_se
 
 ## One problem, end to end
 
-Observed live on 2026-12-07: the webhook, the receiver, the queue, the context reads, the model call and the stored row all ran for three simulated problems (D20). Grafana has run since the same day and reads the stored rows through its read-only datasource, but no dashboard shows them yet (Explore only).
+Observed live on 2026-12-07: the webhook, the receiver, the queue, the context reads, the model call and the stored row all ran for three simulated problems (D20). Grafana has run since the same day and reads the stored rows through its read-only datasource, and, since 2026-12-10, the dashboard `AI analyses` (a provisioned table, newest first) shows them.
 
 ```
 Zabbix server raises a problem   (the simulated service of D20 is the only source so far; the provisioning template is not applied)
@@ -66,7 +66,7 @@ agent · worker thread   one lane, backoff 2 to 60 s, 5 attempts
    │  3. validate in code: evidence ids must exist · confidence capped if context incomplete
    ▼
 analyses row ─► view v_ai_analyses ─► Grafana datasource `zbxai-analyses`
-                                      (read-only role; provisioned and connected 2026-12-07; no dashboard yet, Explore only)
+                                      (read-only role; provisioned and connected 2026-12-07; dashboard `AI analyses` since 2026-12-10)
 ```
 
 ## Inside the agent (`src/zbxai/`)

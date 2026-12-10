@@ -108,8 +108,8 @@ Each task ends with a commit step (ask first, Q7).
 ### Task 2.9: AI-analyses panel and the read-only data source
 
 **Files:**
-- Create: `/unified/user/cj/ai_agent/zabbix_agent/codebase/deploy/grafana/dashboards/analyses.json`
-- Test: extend `/unified/user/cj/ai_agent/zabbix_agent/codebase/tests/unit/test_grafana_provisioning.py`
+- Create: `/unified/user/cj/ai_agent/zabbix_agent/codebase/deploy/grafana/dashboards/analyses.json`, `/unified/user/cj/ai_agent/zabbix_agent/codebase/deploy/grafana/provisioning/dashboards/zbxai.yaml` (the provider) and `/unified/user/cj/ai_agent/zabbix_agent/codebase/tests/unit/test_grafana_provisioning.py` (new, not an extension; built 2026-12-10)
+- Modify: `/unified/user/cj/ai_agent/zabbix_agent/codebase/deploy/compose.yaml` (two read-only mounts)
 
 **Interfaces:**
 - Produces: a table panel on `zbxai-analyses` reading `v_ai_analyses`, newest first, `"refresh": "30s"`, an empty-state message, and a link to
@@ -118,7 +118,8 @@ Each task ends with a commit step (ask first, Q7).
 - [ ] **Step 1: Write failing tests:** `test_analyses_panel_reads_the_view_only`, `test_analyses_panel_refresh_is_30s`,
   `test_analyses_panel_has_no_html_cells`, `test_event_link_absent_without_base_url`, `test_times_shown_in_utc` (panel timezone `utc`).
 - [ ] **Step 2: Run, expecting FAIL. Step 3: Write** the dashboard. **Step 4: Run, expecting PASS.**
-- [ ] **Step 5: [TESTBED] Read-only proof (verification item `pg-datasource-readonly`):** *(done 2026-12-07 except the delete-and-restart check; no dashboard exists, so the rest of Task 2.9 is open)* through Grafana's query API on `zbxai-analyses`,
+- [x] **Steps 1 to 4 done 2026-12-10** (the time zone is left empty and there is no event link; see [testbed](../../operations/testbed.md#dashboard-deployed-2026-12-10)). Deployed and loaded on the testbed the same day.
+- [ ] **Step 5: [TESTBED] Read-only proof (verification item `pg-datasource-readonly`):** *(done 2026-12-07 except the delete-and-restart check; the dashboard was loaded and queried on 2026-12-10; the delete-in-the-UI-and-restart check is still open)* through Grafana's query API on `zbxai-analyses`,
   `SELECT` from the view works, `INSERT` and `CREATE TABLE` fail, `SELECT current_database()` is `zbxai_agent`, and reading a Zabbix table
   fails. Confirm dashboards and data sources came from files (delete them in the UI, restart, they return). Delete the backlog entry.
 

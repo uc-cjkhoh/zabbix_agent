@@ -58,7 +58,7 @@ window.TOPOLOGY = {
       observed: "reached from the workstation 2026-11-24; stopped 2026-11-24 to 2026-12-07; started again 2026-12-07, healthy, :13000 answers 200 from the workstation",
       detail: { Listens: "3000", Published: "0.0.0.0:13000 (D16)", Volumes: "zbxai_grafana, zbxai_secrets/grafana (read-only)", "RAM": "0.17 GB observed" },
       note: "Own read-only Zabbix token and a SELECT-only PostgreSQL role; no alert rules (rule 16).",
-      leftNote: "Since 2026-11-27 compose mounts a PostgreSQL datasource file (zbxai-analyses, read-only role, password set by an entrypoint wrapper) and has Grafana's entrypoint wrapper; observed 2026-12-07: the wrapper, the $ENV_VAR expansion and the read-only login work (datasource health: Database Connection OK); no dashboard exists yet. The Zabbix datasource is not built." },
+      leftNote: "Since 2026-12-10 compose also mounts the dashboard provider (provisioning/dashboards) and the dashboard JSON (grafana/dashboards) read-only, and the dashboard `AI analyses` (a table on v_ai_analyses, newest first, refresh 30 s) loads and returns the stored rows (observed). Since 2026-11-27 compose mounts a PostgreSQL datasource file (zbxai-analyses, read-only role, password set by an entrypoint wrapper) and has Grafana's entrypoint wrapper; observed 2026-12-07: the wrapper, the $ENV_VAR expansion and the read-only login work (datasource health: Database Connection OK); no dashboard exists yet. The Zabbix datasource is not built." },
     { id: "zabbix_web", name: "zbxai_zabbix_web", zone: "front", kind: "svc", status: "built",
       sub: "Zabbix frontend and API · 0.0.0.0:18080",
       nets: { target: ["front", "app"], built: ["front", "app"] },

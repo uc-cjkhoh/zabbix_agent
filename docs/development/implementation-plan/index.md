@@ -71,7 +71,7 @@ Failure modes the spec implies that no single task's happy path covers; each has
    problems view (Task 2.7).
 5. Dependencies down or slow (Zabbix API, PostgreSQL, `llama-server`): retry with backoff, correct status codes, the
    problems view keeps working (Tasks 2.8, 3.4).
-6. Time zones: testbed zone, container zone, PostgreSQL timestamps and Grafana panels agree on UTC (Tasks 2.1, 2.2, 2.9).
+6. Time zones: testbed zone, container zone, PostgreSQL timestamps and Grafana panels agree on UTC (Tasks 2.1, 2.2, 2.9). *(2026-12-10: Grafana's panels follow the server zone, Malaysia time, by the owner's 2026-12-07 choice; stored times stay UTC.)*
 7. Markup or HTML in host and trigger names renders as text in Grafana's table, not as markup (Tasks 1.4, 2.9).
 8. Secrets in logs or error bodies, including the token in exception text (Tasks 2.0, 2.3, 2.8).
 
